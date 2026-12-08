@@ -1918,23 +1918,31 @@ function eduQs(topic){
   // Informativa e opzioni nella schermata di configurazione
   checkBadges();
   // ---- Storia interattiva inventata dall'IA: il bambino sceglie cosa succede ----
-  let ist={active:false,hist:[],turns:0,choices:[]};
+  let ist={active:false,busy:false,hist:[],turns:0,choices:[]};
   function istPrompt(){
     return 'Inventa una storia interattiva nuova per un bambino di '+(fascia==='3-6'?'3-6':'6-8')+' anni. Presenta un personaggio simpatico e un piccolo problema da risolvere, in massimo quattro frasi semplici. Poi scrivi una riga che inizia con SCELTE: e contiene due strade nel formato "A) ... | B) ...". Non usare parole difficili. Se la storia è finita, scrivi FINE al posto di SCELTE.';
   }
   async function istTurn(userText){
+    if(!ist.active||ist.busy) return;
     if(BAD_WORDS.test(norm(userText))) return say3('Questo argomento non fa per i bambini. Scegli un\'altra strada!');
     if(!aiKey()) return say3('Per inventare storie serve la chiave IA: chiedi a un adulto di configurarla.');
     if(msgsToday()>=msgLimit()) return say3('Per oggi basta storie! Ci vediamo domani.');
+    ist.busy=true;
     LS.set('robottino.msgs.'+dayKey(),String(msgsToday()+1));
     ist.hist.push({role:'user',content:userText});
     istBusy(true);
     try{
       const r=await fetch(aiCfg.url+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+aiKey()},body:JSON.stringify({model:aiCfg.model,messages:ist.hist,max_tokens:350})});
+      if(!r.ok) throw new Error('Story request failed: '+r.status);
       const j=await r.json(); const raw=(j.choices&&j.choices[0].message.content)||'';
+      ist.busy=false;
       ist.hist.push({role:'assistant',content:raw});
-      istBusy(false); istShow(raw);
-    }catch(e){ istBusy(false); say3('Non riesco a collegarmi. Riprova tra un po.'); }
+      istShow(raw);
+    }catch(e){
+      ist.busy=false;
+      if(ist.hist.length&&ist.hist[ist.hist.length-1].role==='user'&&ist.hist[ist.hist.length-1].content===userText) ist.hist.pop();
+      istBusy(false); say3('Non riesco a collegarmi. Riprova tra un po.');
+    }
   }
   function istShow(raw){
     const sp=splitEmo(raw); playEmo(sp.tag);
@@ -1952,7 +1960,15 @@ function eduQs(topic){
     box.innerHTML='<div class="eduH">Che cosa succede adesso?</div><div class="eduOpts">'+choices.map(c=>'<button data-c="'+c.k+'">'+c.t+'</button>').join('')+'</div><p class="eduMeta">Puoi toccare una scelta o dirla a voce: "A" o "B".</p>';
     box.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{ const c=choices.find(x=>x.k===b.dataset.c); if(c) istChoose(c.t); }));
   }
-  function istBusy(on){ const box=document.getElementById('istBody'); if(on) box.innerHTML='<div class="eduH">Robottino sta pensando a una storia...</div>'; }
+  function istBusy(on){
+    const box=document.getElementById('istBody');
+    if(on){ box.innerHTML='<div class="eduH">Robottino sta pensando a una storia...</div>'; return; }
+    if(ist.active&&ist.choices.length){ istRender(ist.choices,false); return; }
+    if(ist.active){
+      box.innerHTML='<div class="eduH">Non riesco a collegarmi. Puoi riprovare.</div><button id="istRetry" type="button">Riprova</button>';
+      document.getElementById('istRetry').addEventListener('click',()=>istTurn('Cominciamo la storia!'));
+    }
+  }
   function istChoose(text){
     ist.turns++;
     const fine=ist.turns>=5?' Adesso chiudi la storia con un lieto fine e scrivi FINE al posto di SCELTE.':'';
@@ -1963,7 +1979,9 @@ function eduQs(topic){
     if(!ist.active){ ist={active:true,hist:[{role:'system',content:sysPrompt()},{role:'user',content:istPrompt()}],turns:0,choices:[]}; istTurn(istPrompt().slice(0,0)||'Cominciamo la storia!'); }
   }
   function istVoice(raw){
-    if(!ist.active||!ist.choices.length) return false;
+    if(!ist.active) return false;
+    if(ist.busy) return true;
+    if(!ist.choices.length) return false;
     const s=norm(raw).replace(/[.!?]+$/,'').trim();
     const choiceA=/^(?:a|uno|1|prima|la prima|(?:la )?(?:scelta|opzione) (?:a|uno|1|prima))$/.test(s);
     const choiceB=/^(?:b|due|2|seconda|la seconda|(?:la )?(?:scelta|opzione) (?:b|due|2|seconda))$/.test(s);
