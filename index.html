@@ -1887,6 +1887,7 @@ function eduQs(topic){
   function msgsToday(){ return +LS.get('robottino.msgs.'+dayKey(),'0'); }
   async function aiAsk(text){
     if(BAD_WORDS.test(norm(text))) return say3('Questo argomento non fa per i bambini. Chiedi a mamma o papà!');
+    if(!aiKey()) return aiAskRaw(text);
     if(msgsToday()>=msgLimit()) return say3('Per oggi basta chiacchiere! Ci vediamo domani.');
     LS.set('robottino.msgs.'+dayKey(),String(msgsToday()+1));
     return aiAskRaw(text);
@@ -1963,8 +1964,10 @@ function eduQs(topic){
   }
   function istVoice(raw){
     if(!ist.active||!ist.choices.length) return false;
-    const s=norm(raw);
-    const pick=ist.choices.find(c=>(c.k==='A'&&/\b(a|uno|prima)\b/.test(s))||(c.k==='B'&&/\b(b|due|seconda)\b/.test(s)));
+    const s=norm(raw).replace(/[.!?]+$/,'').trim();
+    const choiceA=/^(?:a|uno|1|prima|la prima|(?:la )?(?:scelta|opzione) (?:a|uno|1|prima))$/.test(s);
+    const choiceB=/^(?:b|due|2|seconda|la seconda|(?:la )?(?:scelta|opzione) (?:b|due|2|seconda))$/.test(s);
+    const pick=ist.choices.find(c=>(c.k==='A'&&choiceA)||(c.k==='B'&&choiceB));
     if(!pick) return false;
     istChoose(pick.t); return true;
   }
