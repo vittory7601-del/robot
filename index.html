@@ -791,6 +791,15 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const micBtn=document.getElementById('mic');
   const contBtn=document.getElementById('contBtn');
+  const VOICE_DUPLICATE_WINDOW_MS=1400;
+  let lastVoiceTranscript='', lastVoiceTranscriptAt=0;
+  function isDuplicateVoiceTranscript(text){
+    const clean=norm(text||'').replace(/[.,!?]+/g,' ').replace(/\s+/g,' ').trim();
+    if(!clean) return true;
+    const now=Date.now(), duplicate=clean===lastVoiceTranscript&&now-lastVoiceTranscriptAt<VOICE_DUPLICATE_WINDOW_MS;
+    if(!duplicate){ lastVoiceTranscript=clean; lastVoiceTranscriptAt=now; }
+    return duplicate;
+  }
   let rec=null, listening=false, wantListen=false, contMode=(()=>{ try{ return localStorage.getItem('robottino.cont')==='1'; }catch(e){ return false; } })(), contRestartTimer=null;
   function updateMicUI(){
     if(speechPause){
@@ -837,7 +846,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     currentRec.onresult=e=>{
       if(rec!==currentRec) return;
       hadResult=true; contRetryCount=0;
-      try{ const t=e.results[e.results.length-1][0].transcript; if(t) voiceCmd(t); }catch(err){}
+      try{ const t=e.results[e.results.length-1][0].transcript; if(t&&!isDuplicateVoiceTranscript(t)) voiceCmd(t); }catch(err){}
     };
     currentRec.onend=()=>{
       if(rec!==currentRec) return;
