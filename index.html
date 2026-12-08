@@ -741,10 +741,10 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   }
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const ACC_WORDS={corona:/corona/,fiore:/fiore/,mantello:/mantell/,natale:/natale|babbo/};
-  function voiceCmd(raw){
+  /* Fase 2: dialogo più naturale: frasi di attesa e di conferma in rotazione, domande separate dai comandi, frasi incomplete chiarite, ripetizione della stessa domanda senza nuova richiesta IA, interruzione che invalida anche la risposta IA in arrivo. */const THINK_PHRASES=['Ci penso...','Un attimo, ci penso...','Fammi pensare...','Ci sto pensando...'];let thinkPhraseIdx=0;function nextThinkPhrase(){const p=THINK_PHRASES[thinkPhraseIdx%THINK_PHRASES.length];thinkPhraseIdx++;return p;}const CONFIRM_PHRASES=['Scusa, non ho capito bene. Puoi ripetermelo?','Non ho sentito la fine: cosa volevi chiedermi?','Mmm, la frase è rimasta a metà. Me la ripeti?'];let confirmPhraseIdx=0;function nextConfirmPhrase(){const p=CONFIRM_PHRASES[confirmPhraseIdx%CONFIRM_PHRASES.length];confirmPhraseIdx++;return p;}const REPEAT_PHRASES=["Te lo ripeto: ",'Come ti dicevo: ',"Te l'ho appena detto: "];let repeatPhraseIdx=0;function nextRepeatPhrase(){const p=REPEAT_PHRASES[repeatPhraseIdx%REPEAT_PHRASES.length];repeatPhraseIdx++;return p;}let lastAiQuestion='',lastAiAnswer='',lastAiAt=0;function voiceCmd(raw){
     // v48: comandi rapidi vocali
     const _s = norm(raw||'');
-    if(/interrompi la voce|smetti di parlare|zitto robottino/.test(_s)){ stopRobottinoSpeech(); return; }
+    if(/interrompi la voce|smetti di parlare|zitto robottino/.test(_s)){ stopRobottinoSpeech();chatEpoch++;if(chatAbort){try{chatAbort.abort();}catch(e){}}chatAbort=null;chatQueue=Promise.resolve();mood.think=false; return; }
     if(/ascolto continuo|ascoltami sempre|rimani in ascolto|ascolto sempre/.test(_s)){ setContMode(true,true); return; }
     if(/smetti di ascoltare|ferma l.ascolto|basta ascoltare|disattiva ascolto continuo/.test(_s)){ setContMode(false,false); return say3('Ascolto continuo spento.'); }
     if(/nascondi tutto|solo robot|nascondi i tasti|nascondi i pulsanti/.test(_s)){ hideAllUI(); return say3('Solo robot.'); }
@@ -754,15 +754,15 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     if(/come mi chiamo/.test(norm(raw))) return say3(robName?'Ti chiami '+robName+'!':"Non me l'hai ancora detto!");
     if(/sei (bravo|brava|bello|bella|simpatico|simpatica|forte|carino|carina)/.test(norm(raw))) return compliment();
     if(istVoice(raw)) return;
-    if(/\bguarda\b|\baccendi la fotocamera\b/.test(norm(raw))) return camStart();
-    if(/\bfoto\b|fotografa/.test(norm(raw))) return camSnap();
+    if(!/\b(come|cosa|che cos\w*|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta|perche)\b/.test(norm(raw))&&/\bguarda\b|\baccendi la fotocamera\b/.test(norm(raw))) return camStart();
+    if(/\bfai una foto\b|fotografa\b|scatta (una )?foto\b|^foto\b/.test(norm(raw))) return camSnap();
     if(/cosa vedi|descrivi/.test(norm(raw))) return camDescribe();
     if(eduVoice(raw)) return;
     const s=norm(raw), cur=activeExclusive();
     if(quizI>=0) return quizAnswer(s);
     // Le domande informative non devono attivare azioni solo perché
     // contengono parole come "palla", "bagno" o "storia".
-    const infoQuestion=/^(come si|come fai|come faccio|come posso|come funziona|perche|cosa|che cosa|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta)\b/.test(s);
+    if(/^(cosa|come|quando|dove|chi|quanto|quanta|dimmi|spiegami|puoi|mi dici|mi spieghi|cosa fa|cosa e|cos'e|che cos'e|come si|come fai|dimmi cosa|mi dici cosa|puoi dirmi)$/.test(s))return say3(nextConfirmPhrase());const infoQuestion=/\b(come|cosa|che cos\w*|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta|perche)\b/.test(s)||/^(mi dici|mi spieghi|sai dirmi|puoi dirmi|puoi spiegarmi)\b/.test(s);
     if(infoQuestion) return aiAsk(raw);
     if(/\b(basta|alzati|svegliati|ferma|stop)\b/.test(s)){
       if(act.lie) setLie(false); if(act.bath) setBath(false); if(act.feather) setFeather(false);
@@ -773,7 +773,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     if(/vasca|acqua/.test(s)){ if(cur&&cur!=='vasca') return say3(endMsg[cur]); return setBath(true); }
     if(/piuma|solletic/.test(s)){ if(cur&&cur!=='piuma') return say3(endMsg[cur]); return setFeather(true); }
     if(/storia|fiaba|racconta/.test(s)) return storia();
-    if(/quiz|impara|domanda/.test(s)) return openEdu();
+    if(/\bquiz\b|impara|fammi una domanda|fai una domanda|facciamo (un |delle )?domande/.test(s)) return openEdu();
     if(/mangia|mela|fame/.test(s)) return petFeed();
     if(/ricarica|energia/.test(s)) return petCharge();
     if(/lava|doccia/.test(s)) return petWash();
@@ -986,7 +986,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     const system=chatHist[0]&&chatHist[0].role==='system'?chatHist[0]:{role:'system',content:sysPrompt()};
     const history=chatHist.slice(1).slice(-10);
     const messages=[system,...history,{role:'user',content:text}];
-    mood.think=true; await say3('Ci penso...');
+    mood.think=true; await say3(nextThinkPhrase());
     try{
       for(let attempt=0;attempt<2;attempt++){
         if(epoch!==chatEpoch) return;
@@ -1005,7 +1005,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
           chatHist=[system,...[...history,{role:'user',content:text},{role:'assistant',content:answer}].slice(-10)];
           saveChatMemory();
           mood.think=false;
-          const sp=splitEmo(answer); playEmo(sp.tag); await longSay(sp.text||'Eccomi!');
+          const sp=splitEmo(answer);lastAiAnswer=sp.text||''; playEmo(sp.tag); await longSay(sp.text||'Eccomi!');
           return;
         }catch(e){
           if(epoch!==chatEpoch) return;
@@ -1018,7 +1018,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   async function aiAskRaw(text){
     const key=aiKey();
     if(!key) return say3('Chiedi a un adulto di aprire il pannello genitori: lì si attiva la chat.');
-    const epoch=chatEpoch;
+    const qk=norm(text);if(qk===lastAiQuestion&&lastAiAnswer&&Date.now()-lastAiAt<60000)return longSay(nextRepeatPhrase()+lastAiAnswer);if(qk!==lastAiQuestion){lastAiQuestion=qk;lastAiAnswer='';}lastAiAt=Date.now();const epoch=chatEpoch;
     const task=chatQueue.then(()=>runAiChat(text,key,epoch));
     chatQueue=task.catch(()=>{});
     return task;
