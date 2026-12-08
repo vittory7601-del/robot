@@ -676,7 +676,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
 
   // ---- Voce: il robottino parla e ascolta (microfono) ----
   const SPEECH_WATCHDOG_MIN_MS=15000, SPEECH_WATCHDOG_MAX_MS=90000, SPEECH_WATCHDOG_PER_CHAR_MS=130;
-  let speechPause=false, speechUtteranceId=0, narrId=0, speechPromiseId=0, speechPromiseResolve=null, speechWatchdogTimer=null;
+  let speechPause=false, speechUtteranceId=0, narrId=0, speechPromiseId=0, speechPromiseResolve=null, speechWatchdogTimer=null, recSpeechId=0;
   function clearSpeechWatchdog(){ clearTimeout(speechWatchdogTimer); speechWatchdogTimer=null; }
   function armSpeechWatchdog(id,text,onTimeout){
     clearSpeechWatchdog();
@@ -708,11 +708,9 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     clearSpeechWatchdog();
     speechPause=false; mood.talk=0;
     updateMicUI();
-    if(contMode&&wantListen){
-      clearTimeout(contRestartTimer);
-      contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(!speechPause&&contMode&&wantListen&&!listening) startRec(); },350);
-    }
-  }
+  scheduleSpeechResume();
+    
+  // Interrompere la voce non cambia wantListen: ascolto spento solo da setContMode(false) o stopRec().
   function stopRobottinoSpeech(){
     settleRobottinoSpeechPromise(speechPromiseId);
     clearSpeechWatchdog();
@@ -720,10 +718,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     clearTimeout(contRestartTimer); contRestartTimer=null;
     try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
     mood.talk=0; updateMicUI();
-    if(contMode){
-      wantListen=true;
-      contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(!speechPause&&contMode&&wantListen&&!listening) startRec(); },350);
-    }
+    scheduleSpeechResume();
   }
   function speakIt(t){
     if(!ttsOn||!('speechSynthesis' in window)){ mood.talk=0; return Promise.resolve(); }
@@ -750,7 +745,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     // v48: comandi rapidi vocali
     const _s = norm(raw||'');
     if(/interrompi la voce|smetti di parlare|zitto robottino/.test(_s)){ stopRobottinoSpeech(); return; }
-    if(/ascolto continuo|ascoltami sempre|rimani in ascolto|ascolto sempre/.test(_s)){ setContMode(true,false); return say3('Ascolto continuo attivo. Puoi parlarmi quando vuoi.'); }
+    if(/ascolto continuo|ascoltami sempre|rimani in ascolto|ascolto sempre/.test(_s)){ setContMode(true,true); return; }
     if(/smetti di ascoltare|ferma l.ascolto|basta ascoltare|disattiva ascolto continuo/.test(_s)){ setContMode(false,false); return say3('Ascolto continuo spento.'); }
     if(/nascondi tutto|solo robot|nascondi i tasti|nascondi i pulsanti/.test(_s)){ hideAllUI(); return say3('Solo robot.'); }
     if(/mostra tutto|mostra i tasti|mostra i pulsanti|mostra comandi/.test(_s)){ showAllUI(); return say3('Ecco di nuovo tutti i pulsanti.'); }
@@ -820,7 +815,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     if(contBtn) contBtn.setAttribute('aria-pressed', contMode?'true':'false');
   }
   let contRetryCount=0, recognitionStartedAt=0;
-  function scheduleContRestart(isFailure){
+  function scheduleSpeechResume(){ if(!contMode||!wantListen) return; clearTimeout(contRestartTimer); contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(contMode&&wantListen&&!speechPause&&!listening) startRec(); },350); } function scheduleContRestart(isFailure){
     if(!contMode||!wantListen||speechPause||contRestartTimer) return;
     if(isFailure) contRetryCount++;
     else contRetryCount=0;
@@ -842,11 +837,11 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     let currentRec;
     try{ currentRec=new SR(); }
     catch(e){ updateMicUI(); if(contMode&&wantListen) scheduleContRestart(true); return; }
-    rec=currentRec;
+    rec=currentRec; recSpeechId=speechUtteranceId;
     let hadResult=false;
     currentRec.lang='it-IT'; currentRec.interimResults=false; currentRec.maxAlternatives=1; currentRec.continuous=!!contMode;
     currentRec.onresult=e=>{
-      if(rec!==currentRec) return;
+      if(rec!==currentRec) return; if(speechPause||recSpeechId!==speechUtteranceId) return;
       hadResult=true; contRetryCount=0;
       try{ const t=e.results[e.results.length-1][0].transcript; if(t&&!isDuplicateVoiceTranscript(t)) voiceCmd(t); }catch(err){}
     };
@@ -884,7 +879,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     clearTimeout(contRestartTimer); contRestartTimer=null;
     contMode=!!on; try{ localStorage.setItem('robottino.cont', contMode?'1':'0'); }catch(e){}
     contRetryCount=0;
-    if(contMode){ wantListen=true; startRec(); if(announce) say3('Ascolto continuo attivo. Parla quando vuoi, non devi premere niente.'); }
+    if(contMode){ wantListen=true; if(announce) say3('Ascolto continuo attivo. Parla quando vuoi, non devi premere niente.').then(()=>{ if(contMode&&wantListen) startRec(); }); else startRec(); }
     else { stopRec(); if(announce) say3('Ascolto continuo spento.'); }
     updateMicUI();
   }
@@ -1262,7 +1257,7 @@ function eduQs(topic){
       u.onboundary=()=>{ if(id!==narrId||speechId!==speechUtteranceId) return; const now=performance.now(); mood.word=now; mood.talk=now+600; };
       u.onend=()=>{ if(id===narrId&&speechId===speechUtteranceId){ clearSpeechWatchdog(); setTimeout(next,700); } };
       u.onerror=()=>{ if(id===narrId&&speechId===speechUtteranceId){ clearSpeechWatchdog(); setTimeout(next,200); } };
-      armSpeechWatchdog(speechId,part,()=>{ mood.talk=0; finishRobottinoSpeech(speechId); });
+      armSpeechWatchdog(speechId,part,()=>{ cancelNarration(); mood.talk=0; finishRobottinoSpeech(speechId); });
       try{ speechSynthesis.speak(u); }catch(e){ clearSpeechWatchdog(); setTimeout(next,200); }
     };
     next();
