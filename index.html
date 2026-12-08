@@ -2072,23 +2072,29 @@ function eduQs(topic){
   document.getElementById('mIStory').addEventListener('click',openIst);
   document.getElementById('istClose').addEventListener('click',()=>{ document.getElementById('istPanel').classList.remove('open'); });
   // ---- v48: Fotocamera FACILE - tasto in alto, sblocco genitori in 1 tocco, senza cercare nei menu ----
-  let camStream=null, camTimer=null;
+  let camStream=null, camTimer=null, camRequestId=0, camStarting=false;
   const camAllowed=()=>LS.get('robottino.cam','0')==='1';
   const camAIAllowed=()=>LS.get('robottino.camAI','0')==='1';
   function showCamAsk(){ document.getElementById('camAsk').classList.add('open'); }
   function hideCamAsk(){ document.getElementById('camAsk').classList.remove('open'); }
   async function camStart(){
     if(!camAllowed()){ showCamAsk(); return say3('Fotocamera spenta. Tocca "Sono un genitore" per attivarla.'); }
+    if(camStream||camStarting) return;
     if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)) return say3('Questo dispositivo non può usare la fotocamera.');
+    const requestId=++camRequestId; camStarting=true;
     try{
-      camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-      document.getElementById('camVid').srcObject=camStream;
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+      if(requestId!==camRequestId||!camAllowed()||document.hidden){ stream.getTracks().forEach(t=>t.stop()); return; }
+      camStream=stream; camStarting=false;
+      stream.getVideoTracks().forEach(track=>{ track.onended=()=>{ if(camStream===stream){ camStop(); say3('La fotocamera si è spenta.'); } }; });
+      document.getElementById('camVid').srcObject=stream;
       document.getElementById('camBox').classList.add('on');
       const mc=document.getElementById('mCam'); if(mc) mc.classList.add('on');
       const cq=document.getElementById('camQuick'); if(cq) cq.classList.add('on');
-      clearTimeout(camTimer); camTimer=setTimeout(()=>{ if(camStream){ camStop(); say3('Ho spento la fotocamera.'); } },120000);
+      clearTimeout(camTimer); camTimer=setTimeout(()=>{ if(camStream===stream){ camStop(); say3('Ho spento la fotocamera.'); } },120000);
       say3('Ti vedo! Premi Foto quando vuoi.');
-    }catch(e){ camStream=null; say3('Non posso usare la fotocamera. Controlla il permesso del browser e riprova.'); }
+    }catch(e){ if(requestId===camRequestId){ camStream=null; camStarting=false; say3('Non posso usare la fotocamera. Controlla il permesso del browser e riprova.'); } }
+    finally{ if(requestId===camRequestId) camStarting=false; }
   }
   function camStartEasy(){
     if(camStream){ camStop(); return; }
@@ -2099,8 +2105,10 @@ function eduQs(topic){
     camStart();
   }
   function camStop(){
-    if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
-    clearTimeout(camTimer);
+    camRequestId++; camStarting=false;
+    const stream=camStream; camStream=null;
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    clearTimeout(camTimer); camTimer=null;
     document.getElementById('camVid').srcObject=null;
     document.getElementById('camBox').classList.remove('on');
     const mc=document.getElementById('mCam'); if(mc) mc.classList.remove('on');
