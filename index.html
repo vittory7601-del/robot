@@ -1103,7 +1103,7 @@ function eduQs(topic){
   function eduStart(topic){
     let qs=eduQs(topic);
     if(topic==='Sfida'){ const pool=[]; EDU_TOPICS.slice(0,10).forEach(tp=>eduQs(tp).forEach(q=>pool.push(Object.assign({},q,{topic:tp})))); qs=eduShuffle(pool).slice(0,10); }
-    eduState={topic,qs,i:0,stars:0,locked:false}; LS.set('robottino.topic',topic); eduRender();
+    eduState={topic,qs,i:0,stars:0,locked:false}; if(rememberTopic) LS.set('robottino.topic',topic); else LS.del('robottino.topic'); eduRender();
     say3('Facciamo un gioco su '+topic+'! Pronto?');
   }
   function eduRender(){
@@ -1349,6 +1349,8 @@ function eduQs(topic){
       +'<label class="eduY"><input type="checkbox" id="pCamAI"'+(LS.get('robottino.camAI','0')==='1'?' checked':'')+'> 👀 Il robottino può descrivere cosa vede</label>'
       +'<label class="eduY"><input type="checkbox" id="pChatMemory"'+(chatMemoryOn?' checked':'')+'> Ricorda le ultime dieci battute su questo dispositivo</label>'
       +'<p class="eduMeta">È facoltativo. Disattivandolo, la chat salvata viene cancellata.</p>'
+      +'<label class="eduY"><input type="checkbox" id="pRememberTopic"'+(rememberTopic?' checked':'')+'> Ricorda l’ultimo argomento di gioco</label>'
+      +'<p class="eduMeta">Se lo disattivi, Robottino cancella l’argomento salvato e non lo ripropone al prossimo saluto.</p>'
       +'<label class="eduY">Nome<input id="pName" maxlength="24" value="'+escAttr(robName)+'"></label>'
       +'<label class="eduY">Servizio IA<select id="pProv"><option value="https://api.openai.com/v1|gpt-4o-mini">OpenAI</option><option value="https://api.groq.com/openai/v1|llama-3.1-8b-instant">Groq</option><option value="https://generativelanguage.googleapis.com/v1beta/openai|gemini-3.5-flash-lite">Gemini</option><option value="custom">Altro</option></select></label>'
       +'<label class="eduY">Indirizzo IA<input id="pUrl" value="'+escAttr(aiCfg.url)+'"></label>'
@@ -1364,6 +1366,8 @@ function eduQs(topic){
       robName=document.getElementById('pName').value.trim().slice(0,24); LS.set('robottino.name',robName);
       const memoryWant=document.getElementById('pChatMemory').checked;
       if(memoryWant!==chatMemoryOn){ chatMemoryOn=memoryWant; LS.set('robottino.chatMemory',chatMemoryOn?'1':'0'); if(chatMemoryOn) saveChatMemory(); else resetChat(); }
+      const topicMemoryWant=document.getElementById('pRememberTopic').checked;
+      if(topicMemoryWant!==rememberTopic){ rememberTopic=topicMemoryWant; LS.set('robottino.rememberTopic',rememberTopic?'1':'0'); if(!rememberTopic) LS.del('robottino.topic'); }
       aiCfg.url=document.getElementById('pUrl').value.trim()||aiCfg.url; aiCfg.model=document.getElementById('pModel').value.trim()||aiCfg.model;
       LS.set('robottino.url',aiCfg.url); LS.set('robottino.model',aiCfg.model); LS.set('robottino.key',document.getElementById('pKey').value.trim());
       LS.set('robottino.cam', document.getElementById('pCam').checked?'1':'0');
@@ -1982,8 +1986,9 @@ function eduQs(topic){
   // Memoria: ultimo argomento giocato e conteggio per argomento (premi "Esperto di...")
   function topicInc(t){ const o=JSON.parse(LS.get('robottino.topics','{}')); o[t]=(o[t]||0)+1; LS.set('robottino.topics',JSON.stringify(o)); checkBadges(); }
   EDU_TOPICS.forEach(t=>BADGES.push({id:'tp_'+t,label:'Esperto di '+t,test:()=>(JSON.parse(LS.get('robottino.topics','{}'))[t]||0)>=5}));
-  const lastTopic=LS.get('robottino.topic','');
-  if(lastTopic&&lastVisit) setTimeout(()=>longSay('Ciao! L\'ultima volta abbiamo giocato con '+lastTopic+'. Vuoi continuare?'),6000);
+  let rememberTopic=LS.get('robottino.rememberTopic','1')==='1';
+  const lastTopic=rememberTopic?LS.get('robottino.topic',''):'';
+  if(lastTopic&&lastVisit) setTimeout(()=>{ const topic=rememberTopic?LS.get('robottino.topic',''):''; if(topic) longSay('Ciao! L\'ultima volta abbiamo giocato con '+topic+'. Vuoi continuare?'); },6000);
   // Grafica leggera per telefoni lenti
   if(LS.get('robottino.lite','0')==='1'){ renderer.setPixelRatio(1); renderer.shadowMap.enabled=false; }
   // Informativa e opzioni nella schermata di configurazione
