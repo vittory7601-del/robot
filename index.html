@@ -980,6 +980,8 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   // Chat IA (chiave inserita dal genitore, salvata solo su questo dispositivo)
   let chatQueue=Promise.resolve(), chatEpoch=0, chatAbort=null;
   let chatHist=[{role:'system',content:'Sei Robottino, un robottino amichevole per bambini. Rispondi in italiano, in modo breve (2-3 frasi), semplice e gentile.'}];
+  const CHAT_MEMORY_KEY='robottino.chatHistory';
+  let chatMemoryOn=(()=>{ try{ return localStorage.getItem('robottino.chatMemory')==='1'; }catch(e){ return false; } })();
   const aiKey=()=>{ try{ return localStorage.getItem('robottino.key')||''; }catch(e){ return ''; } };
   const AI_CHAT_TIMEOUT_MS=20000;
   async function runAiChat(text,key,epoch){
@@ -1004,6 +1006,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
           const answer=safeText(typeof rawAnswer==='string'&&rawAnswer.trim()?rawAnswer:'Non so cosa dire...');
           if(epoch!==chatEpoch) return;
           chatHist=[system,...[...history,{role:'user',content:text},{role:'assistant',content:answer}].slice(-10)];
+          saveChatMemory();
           mood.think=false;
           const sp=splitEmo(answer); playEmo(sp.tag); await longSay(sp.text||'Eccomi!');
           return;
@@ -1334,7 +1337,7 @@ function eduQs(topic){
     if(parentAfterUnlock){ const fn=parentAfterUnlock; parentAfterUnlock=null; try{ fn(); }catch(e){} }
   }
   function parRender(){
-    const box=document.getElementById('parBody'), pr=v=>Math.round(v);
+    const box=document.getElementById('parBody'), pr=v=>Math.round(v), escAttr=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     box.innerHTML='<div class="eduH">Riepilogo</div>'
       +'<p>Stelle: '+stars+' · Premi: '+badges.length+'/'+BADGES.length+'</p>'
       +'<p>Fame '+pr(pet.fame)+' · Gioco '+pr(pet.gioco)+' · Pulizia '+pr(pet.pulizia)+' · Energia '+pr(pet.energia)+' · Bagno '+pr(pet.bagno)+'</p>'
@@ -1344,18 +1347,23 @@ function eduQs(topic){
       +'<label class="eduY"><input type="checkbox" id="pCont"'+((typeof contMode!=='undefined'&&contMode)?' checked':'')+'> Ascolto continuo (il robottino ascolta sempre, senza premere 🎤)</label>'
       +'<label class="eduY"><input type="checkbox" id="pCam"'+(LS.get('robottino.cam','0')==='1'?' checked':'')+'> 📷 Fotocamera consentita</label>'
       +'<label class="eduY"><input type="checkbox" id="pCamAI"'+(LS.get('robottino.camAI','0')==='1'?' checked':'')+'> 👀 Il robottino può descrivere cosa vede</label>'
-      +'<label class="eduY">Nome<input id="pName" value="'+robName+'"></label>'
+      +'<label class="eduY"><input type="checkbox" id="pChatMemory"'+(chatMemoryOn?' checked':'')+'> Ricorda le ultime dieci battute su questo dispositivo</label>'
+      +'<p class="eduMeta">È facoltativo. Disattivandolo, la chat salvata viene cancellata.</p>'
+      +'<label class="eduY">Nome<input id="pName" maxlength="24" value="'+escAttr(robName)+'"></label>'
       +'<label class="eduY">Servizio IA<select id="pProv"><option value="https://api.openai.com/v1|gpt-4o-mini">OpenAI</option><option value="https://api.groq.com/openai/v1|llama-3.1-8b-instant">Groq</option><option value="https://generativelanguage.googleapis.com/v1beta/openai|gemini-3.5-flash-lite">Gemini</option><option value="custom">Altro</option></select></label>'
-      +'<label class="eduY">Indirizzo IA<input id="pUrl" value="'+aiCfg.url+'"></label>'
-      +'<label class="eduY">Modello IA<input id="pModel" value="'+aiCfg.model+'"></label>'
-      +'<label class="eduY">Chiave IA<input id="pKey" type="password" value="'+aiKey()+'"></label>'
+      +'<label class="eduY">Indirizzo IA<input id="pUrl" value="'+escAttr(aiCfg.url)+'"></label>'
+      +'<label class="eduY">Modello IA<input id="pModel" value="'+escAttr(aiCfg.model)+'"></label>'
+      +'<label class="eduY">Chiave IA<input id="pKey" type="password" value="'+escAttr(aiKey())+'"></label>'
       +'<div class="eduBar"><button id="pSave" type="button">Salva</button><button id="pCamOpen" type="button">📷 Apri fotocamera ora</button></div>'
+      +'<div class="eduBar"><button id="pChatClear" type="button">Dimentica conversazione</button></div>'
       +'<div class="eduBar"><button id="pReset" type="button">Azzera stelle e premi</button><button id="pPin" type="button">Cambia codice</button><button id="pSetup" type="button">Configurazione</button></div>'
       +'<div id="pPinBox" style="display:none;margin-top:10px"><label class="eduY">Nuovo codice (4 cifre)<input id="pPinNew" type="tel" inputmode="numeric" maxlength="4" placeholder="••••"></label><button id="pPinSave" type="button">Salva nuovo codice</button></div>';
     document.getElementById('pProv').addEventListener('change',e=>{ if(e.target.value==='custom') return; const [u,m]=e.target.value.split('|'); document.getElementById('pUrl').value=u; document.getElementById('pModel').value=m; });
     document.getElementById('pSave').addEventListener('click',()=>{
       ttsOn=document.getElementById('pTts').checked; LS.set('robottino.tts',ttsOn?'1':'0');
-      robName=document.getElementById('pName').value.trim(); LS.set('robottino.name',robName);
+      robName=document.getElementById('pName').value.trim().slice(0,24); LS.set('robottino.name',robName);
+      const memoryWant=document.getElementById('pChatMemory').checked;
+      if(memoryWant!==chatMemoryOn){ chatMemoryOn=memoryWant; LS.set('robottino.chatMemory',chatMemoryOn?'1':'0'); if(chatMemoryOn) saveChatMemory(); else resetChat(); }
       aiCfg.url=document.getElementById('pUrl').value.trim()||aiCfg.url; aiCfg.model=document.getElementById('pModel').value.trim()||aiCfg.model;
       LS.set('robottino.url',aiCfg.url); LS.set('robottino.model',aiCfg.model); LS.set('robottino.key',document.getElementById('pKey').value.trim());
       LS.set('robottino.cam', document.getElementById('pCam').checked?'1':'0');
@@ -1363,6 +1371,10 @@ function eduQs(topic){
       if(!document.getElementById('pCam').checked){ try{ camStop(); }catch(e){} }
       if(typeof setContMode==='function'){ const want=document.getElementById('pCont').checked; if(want!==contMode) setContMode(want); }
       say3('Impostazioni salvate.');
+    });
+    document.getElementById('pChatClear').addEventListener('click',()=>{
+      if(!confirm('Dimenticare le ultime dieci battute della chat?')) return;
+      resetChat(); say3('Ho dimenticato la conversazione.');
     });
     document.getElementById('pCamOpen').addEventListener('click',()=>{
       LS.set('robottino.cam','1'); LS.set('robottino.camAI', document.getElementById('pCamAI').checked?'1':'0');
@@ -1805,11 +1817,30 @@ function eduQs(topic){
     const lvl=fascia==='3-6'?'Usa parole semplicissime e frasi cortissime (massimo due frasi), come per un bimbo di 3-6 anni.':'Usa parole semplici e frasi chiare (massimo tre frasi), come per un bimbo di 6-8 anni.';
     return 'Sei Robottino, un robottino amico dei bambini. Parla sempre in italiano, con tono allegro e gentile. '+lvl+' Non usare parole offensive, cose che fanno paura, violenza o argomenti per adulti. Se ti chiedono cose pericolose o non adatte, dì gentilmente che è meglio chiedere a mamma o papà. Rispondi direttamente senza raccontare i tuoi pensieri interni o dire formule come "sto pensando", "fammi pensare" o "sto riflettendo". Inizia SEMPRE la risposta con una sola parola tra parentesi quadre, scelta tra: [felice] [triste] [sorpreso] [pensa] [saluta] [balla] [neutro].';
   }
+  function loadChatMemory(){
+    let history=[];
+    if(chatMemoryOn){
+      try{
+        const saved=JSON.parse(localStorage.getItem(CHAT_MEMORY_KEY)||'[]');
+        if(Array.isArray(saved)) history=saved.filter(m=>m&&(['user','assistant'].includes(m.role))&&typeof m.content==='string'&&m.content.trim()).slice(-10).map(m=>({role:m.role,content:safeText(m.content.slice(0,2000))}));
+      }catch(e){}
+    }
+    chatHist=[{role:'system',content:sysPrompt()},...history];
+    saveChatMemory();
+  }
+  function saveChatMemory(){
+    try{
+      if(!chatMemoryOn){ localStorage.removeItem(CHAT_MEMORY_KEY); return; }
+      const history=chatHist.slice(1).filter(m=>m&&(['user','assistant'].includes(m.role))&&typeof m.content==='string').slice(-10).map(m=>({role:m.role,content:safeText(m.content.slice(0,2000))}));
+      localStorage.setItem(CHAT_MEMORY_KEY,JSON.stringify(history));
+    }catch(e){}
+  }
   function resetChat(){
     chatEpoch++;
     if(chatAbort){ try{ chatAbort.abort(); }catch(e){} chatAbort=null; }
     chatQueue=Promise.resolve(); mood.think=false;
     chatHist=[{role:'system',content:sysPrompt()}];
+    saveChatMemory();
   }
   const EMO={felice:'contento',triste:'triste',sorpreso:'sorpreso'};
   const MOVE_OF={saluta:'saluto',balla:'ballo_veloce',pensa:'pensa'};
@@ -1919,6 +1950,7 @@ function eduQs(topic){
   // ---- Sicurezza per bambini: filtro parole, limite giornaliero di chat, storie scritte dall'IA ----
   const BAD_WORDS=/\b(sangue|uccid\w*|morto|morta|morire|ammazz\w*|pistola|coltell\w*|arma|armi|droga|sesso|sessuale|porno\w*|nud[oa]|bomba|picchia\w*|odio|suicid\w*|sparare)\b/i;
   function safeText(t){ return BAD_WORDS.test(norm(t||''))?'Ops, parliamo di qualcos\'altro! Vuoi una storia o un gioco?':(t||''); }
+  loadChatMemory();
   function dayKey(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
   function msgLimit(){ const v=parseInt(LS.get('robottino.msgLimit',''),10); if(v>0) return v; return fascia==='3-6'?150:250; }
   function msgsToday(){ return +LS.get('robottino.msgs.'+dayKey(),'0'); }
