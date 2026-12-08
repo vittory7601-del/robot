@@ -579,7 +579,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     }
     lastP=p;
   }
-  function say3(t){ speakIt(t); const c=document.getElementById('cap'); c.textContent=t; c.classList.add('show'); clearTimeout(say3.t); say3.t=setTimeout(()=>c.classList.remove('show'),1800); }
+  function say3(t){ const spoken=speakIt(t); const c=document.getElementById('cap'); c.textContent=t; c.classList.add('show'); clearTimeout(say3.t); say3.t=setTimeout(()=>c.classList.remove('show'),1800); return spoken; }
 
   function setLie(on){
     act.lie=on; if(on){ act.bath=false; tubTgt=-3; }
@@ -675,9 +675,14 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   document.querySelectorAll('#accs button').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.acc; setAcc(k,!ACC[k].visible); say3(ACC[k].visible?'Come sto? Mi piace!':'Tolto!'); }));
 
   // ---- Voce: il robottino parla e ascolta (microfono) ----
-  let speechPause=false, speechUtteranceId=0, speechResumeWanted=false, narrId=0;
+  let speechPause=false, speechUtteranceId=0, speechResumeWanted=false, narrId=0, speechPromiseId=0, speechPromiseResolve=null;
+  function settleRobottinoSpeechPromise(id){
+    if(id!==speechPromiseId||!speechPromiseResolve) return;
+    const resolve=speechPromiseResolve; speechPromiseResolve=null; resolve();
+  }
   function cancelNarration(){ narrId++; }
   function beginRobottinoSpeech(){
+    if(speechPromiseResolve) settleRobottinoSpeechPromise(speechPromiseId);
     const id=++speechUtteranceId;
     speechResumeWanted=!!(contMode&&wantListen);
     speechPause=true;
@@ -696,6 +701,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     }
   }
   function stopRobottinoSpeech(){
+    settleRobottinoSpeechPromise(speechPromiseId);
     ++speechUtteranceId; cancelNarration(); speechPause=false; speechResumeWanted=false;
     clearTimeout(contRestartTimer); contRestartTimer=null;
     try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
@@ -704,18 +710,21 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
       contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(!speechPause&&contMode&&wantListen&&!listening) startRec(); },350);
     }
   }
-  function speakIt(t){ mood.talk=performance.now()+Math.min(12000,(t||'').length*65+500); if(!ttsOn) return;
-    if(!('speechSynthesis' in window)) return;
+  function speakIt(t){ mood.talk=performance.now()+Math.min(12000,(t||'').length*65+500); if(!ttsOn||!('speechSynthesis' in window)) return Promise.resolve();
     cancelNarration();
-    const id=beginRobottinoSpeech();
-    try{
-      const u=new SpeechSynthesisUtterance(t); u.lang='it-IT'; u.rate=persona.rate; u.pitch=persona.pitch; u.onboundary=()=>{ mood.word=performance.now(); };
-      u.onend=()=>finishRobottinoSpeech(id); u.onerror=()=>finishRobottinoSpeech(id);
-      const vs=speechSynthesis.getVoices();
-      const v=vs.find(x=>/^it/i.test(x.lang)&&/male|uomo|luca|diego|giorgio/i.test(x.name))||vs.find(x=>/^it/i.test(x.lang));
-      if(v) u.voice=v;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
-    }catch(e){ finishRobottinoSpeech(id); }
+    const id=beginRobottinoSpeech(); speechPromiseId=id;
+    return new Promise(resolve=>{
+      speechPromiseResolve=resolve;
+      try{
+        const u=new SpeechSynthesisUtterance(t); u.lang='it-IT'; u.rate=persona.rate; u.pitch=persona.pitch; u.onboundary=()=>{ mood.word=performance.now(); };
+        u.onend=()=>{ finishRobottinoSpeech(id); settleRobottinoSpeechPromise(id); };
+        u.onerror=()=>{ finishRobottinoSpeech(id); settleRobottinoSpeechPromise(id); };
+        const vs=speechSynthesis.getVoices();
+        const v=vs.find(x=>/^it/i.test(x.lang)&&/male|uomo|luca|diego|giorgio/i.test(x.name))||vs.find(x=>/^it/i.test(x.lang));
+        if(v) u.voice=v;
+        speechSynthesis.cancel(); speechSynthesis.speak(u);
+      }catch(e){ finishRobottinoSpeech(id); settleRobottinoSpeechPromise(id); }
+    });
   }
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const ACC_WORDS={corona:/corona/,fiore:/fiore/,mantello:/mantell/,natale:/natale|babbo/};
@@ -738,6 +747,10 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     if(eduVoice(raw)) return;
     const s=norm(raw), cur=activeExclusive();
     if(quizI>=0) return quizAnswer(s);
+    // Le domande informative non devono attivare azioni solo perché
+    // contengono parole come "palla", "bagno" o "storia".
+    const infoQuestion=/^(come si|come fai|come faccio|come posso|come funziona|perche|cosa|che cosa|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta)\b/.test(s);
+    if(infoQuestion) return aiAsk(raw);
     if(/\b(basta|alzati|svegliati|ferma|stop)\b/.test(s)){
       if(act.lie) setLie(false); if(act.bath) setBath(false); if(act.feather) setFeather(false);
       return say3('Ok, mi fermo.');
@@ -933,21 +946,49 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   let stars=+(localStorage.getItem('robottino.stars.3d')||0);
   function saveStars(){ try{ localStorage.setItem('robottino.stars.3d',stars); }catch(e){} const b=document.getElementById('bStars'); if(b) b.textContent='⭐ '+stars; }
   function addStar(){ stars++; saveStars(); checkBadges(); }
-  function longSay(t){ t=safeText(t); speakIt(t); const c=document.getElementById('cap'); c.textContent=t; c.classList.add('show'); clearTimeout(longSay.t); longSay.t=setTimeout(()=>c.classList.remove('show'),Math.max(4000,t.length*70)); }
+  function longSay(t){ t=safeText(t); const spoken=speakIt(t); const c=document.getElementById('cap'); c.textContent=t; c.classList.add('show'); clearTimeout(longSay.t); longSay.t=setTimeout(()=>c.classList.remove('show'),Math.max(4000,t.length*70)); return spoken; }
   // Chat IA (chiave inserita dal genitore, salvata solo su questo dispositivo)
-  let aiRetried=false;
+  let chatQueue=Promise.resolve(), chatEpoch=0, chatAbort=null;
   let chatHist=[{role:'system',content:'Sei Robottino, un robottino amichevole per bambini. Rispondi in italiano, in modo breve (2-3 frasi), semplice e gentile.'}];
   const aiKey=()=>{ try{ return localStorage.getItem('robottino.key')||''; }catch(e){ return ''; } };
+  async function runAiChat(text,key,epoch){
+    if(epoch!==chatEpoch) return;
+    const system=chatHist[0]&&chatHist[0].role==='system'?chatHist[0]:{role:'system',content:sysPrompt()};
+    const history=chatHist.slice(1).slice(-10);
+    const messages=[system,...history,{role:'user',content:text}];
+    mood.think=true; await say3('Ci penso...');
+    try{
+      for(let attempt=0;attempt<2;attempt++){
+        if(epoch!==chatEpoch) return;
+        let controller=null;
+        try{
+          if(typeof AbortController==='function'){ controller=new AbortController(); chatAbort=controller; }
+          const options={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:aiCfg.model,messages,max_tokens:150})};
+          if(controller) options.signal=controller.signal;
+          const r=await fetch(aiCfg.url+'/chat/completions',options);
+          if(!r.ok) throw new Error('AI request failed: '+r.status);
+          const j=await r.json();
+          const answer=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'Non so cosa dire...';
+          if(epoch!==chatEpoch) return;
+          chatHist=[system,...[...history,{role:'user',content:text},{role:'assistant',content:answer}].slice(-10)];
+          mood.think=false;
+          const sp=splitEmo(answer); playEmo(sp.tag); await longSay(sp.text||'Eccomi!');
+          return;
+        }catch(e){
+          if(epoch!==chatEpoch) return;
+          if(attempt===0) await say3('Un momento, ci riprovo...');
+          else { mood.think=false; await say3('Non riesco a collegarmi. Controlla la connessione e riprova tra un po.'); }
+        }finally{ if(chatAbort===controller) chatAbort=null; }
+      }
+    }finally{ if(epoch===chatEpoch) mood.think=false; }
+  }
   async function aiAskRaw(text){
     const key=aiKey();
-    if(!key){ return say3('Chiedi a un adulto di aprire il pannello genitori: lì si attiva la chat.'); }
-    chatHist.push({role:'user',content:text}); chatHist=chatHist.slice(-12);
-    mood.think=true; say3('Ci penso...');
-    try{
-      const r=await fetch(aiCfg.url+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:aiCfg.model,messages:chatHist,max_tokens:150})});
-      const j=await r.json(); const a=(j.choices&&j.choices[0].message.content)||'Non so cosa dire...';
-      mood.think=false; const sp=splitEmo(a); playEmo(sp.tag); chatHist.push({role:'assistant',content:a}); longSay(sp.text||'Eccomi!');
-    }catch(e){ mood.think=false; chatHist.pop(); if(!aiRetried){ aiRetried=true; say3('Un momento, ci riprovo...'); setTimeout(()=>aiAsk(text),3000); } else { aiRetried=false; say3('Non riesco a collegarmi. Controlla la connessione e riprova tra un po.'); } }
+    if(!key) return say3('Chiedi a un adulto di aprire il pannello genitori: lì si attiva la chat.');
+    const epoch=chatEpoch;
+    const task=chatQueue.then(()=>runAiChat(text,key,epoch));
+    chatQueue=task.catch(()=>{});
+    return task;
   }
   // Storie della nanna (testi brevi integrati)
   const STORIE=["C'era una volta una piccola stella che ogni sera scendeva dal cielo per salutare i bambini. Si posava sul davanzale e raccontava storie di nubi soffici e lune sorridenti, finché le palpebre diventavano pesanti.","Nel bosco degli alberi che sussurrano, un piccolo gufo imparava a volare di notte. Guardava le lucciole danzare e ascoltava il vento che cantava una ninnananna. Quando tornava al nido, chiudeva gli occhi felice."];
@@ -1730,7 +1771,12 @@ function eduQs(topic){
     const lvl=fascia==='3-6'?'Usa parole semplicissime e frasi cortissime (massimo due frasi), come per un bimbo di 3-6 anni.':'Usa parole semplici e frasi chiare (massimo tre frasi), come per un bimbo di 6-8 anni.';
     return 'Sei Robottino, un robottino amico dei bambini. Parla sempre in italiano, con tono allegro e gentile. '+lvl+' Non usare parole offensive, cose che fanno paura, violenza o argomenti per adulti. Se ti chiedono cose pericolose o non adatte, dì gentilmente che è meglio chiedere a mamma o papà. Inizia SEMPRE la risposta con una sola parola tra parentesi quadre, scelta tra: [felice] [triste] [sorpreso] [pensa] [saluta] [balla] [neutro].';
   }
-  function resetChat(){ chatHist=[{role:'system',content:sysPrompt()}]; }
+  function resetChat(){
+    chatEpoch++;
+    if(chatAbort){ try{ chatAbort.abort(); }catch(e){} chatAbort=null; }
+    chatQueue=Promise.resolve(); mood.think=false;
+    chatHist=[{role:'system',content:sysPrompt()}];
+  }
   const EMO={felice:'contento',triste:'triste',sorpreso:'sorpreso'};
   const MOVE_OF={saluta:'saluto',balla:'ballo_veloce',pensa:'pensa'};
   function splitEmo(text){
