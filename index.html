@@ -1794,7 +1794,7 @@ function eduQs(topic){
   };
   function sysPrompt(){
     const lvl=fascia==='3-6'?'Usa parole semplicissime e frasi cortissime (massimo due frasi), come per un bimbo di 3-6 anni.':'Usa parole semplici e frasi chiare (massimo tre frasi), come per un bimbo di 6-8 anni.';
-    return 'Sei Robottino, un robottino amico dei bambini. Parla sempre in italiano, con tono allegro e gentile. '+lvl+' Non usare parole offensive, cose che fanno paura, violenza o argomenti per adulti. Se ti chiedono cose pericolose o non adatte, dì gentilmente che è meglio chiedere a mamma o papà. Inizia SEMPRE la risposta con una sola parola tra parentesi quadre, scelta tra: [felice] [triste] [sorpreso] [pensa] [saluta] [balla] [neutro].';
+    return 'Sei Robottino, un robottino amico dei bambini. Parla sempre in italiano, con tono allegro e gentile. '+lvl+' Non usare parole offensive, cose che fanno paura, violenza o argomenti per adulti. Se ti chiedono cose pericolose o non adatte, dì gentilmente che è meglio chiedere a mamma o papà. Rispondi direttamente senza raccontare i tuoi pensieri interni o dire formule come "sto pensando", "fammi pensare" o "sto riflettendo". Inizia SEMPRE la risposta con una sola parola tra parentesi quadre, scelta tra: [felice] [triste] [sorpreso] [pensa] [saluta] [balla] [neutro].';
   }
   function resetChat(){
     chatEpoch++;
@@ -1806,8 +1806,11 @@ function eduQs(topic){
   const MOVE_OF={saluta:'saluto',balla:'ballo_veloce',pensa:'pensa'};
   function splitEmo(text){
     const m=(text||'').match(/^\s*\[(\w+)\]\s*/);
-    if(!m) return {tag:'neutro',text:(text||'').trim()};
-    return {tag:m[1].toLowerCase(),text:text.slice(m[0].length).trim()};
+    const tag=m?m[1].toLowerCase():'neutro';
+    let body=m?text.slice(m[0].length):(text||'');
+    body=body.replace(/\b(sto pensando|stavo pensando|fammi pensare|lasciami pensare|sto riflettendo)\b[^.!?,]*[,.!?]?\s*/gi,'');
+    body=body.trim();
+    return {tag:tag,text:body||'Eccomi!'};
   }
   function playEmo(tag){
     if(EMO[tag]) mood.react={k:EMO[tag],until:performance.now()+3000};
