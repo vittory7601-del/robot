@@ -675,23 +675,56 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   document.querySelectorAll('#accs button').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.acc; setAcc(k,!ACC[k].visible); say3(ACC[k].visible?'Come sto? Mi piace!':'Tolto!'); }));
 
   // ---- Voce: il robottino parla e ascolta (microfono) ----
+  let speechPause=false, speechUtteranceId=0, speechResumeWanted=false, narrId=0;
+  function cancelNarration(){ narrId++; }
+  function beginRobottinoSpeech(){
+    const id=++speechUtteranceId;
+    speechResumeWanted=!!(contMode&&wantListen);
+    speechPause=true;
+    clearTimeout(contRestartTimer);
+    if(listening){ try{ if(rec) rec.stop(); }catch(e){} }
+    updateMicUI();
+    return id;
+  }
+  function finishRobottinoSpeech(id){
+    if(id!==speechUtteranceId) return;
+    speechPause=false;
+    updateMicUI();
+    if(speechResumeWanted&&contMode&&wantListen){
+      clearTimeout(contRestartTimer);
+      contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(!speechPause&&contMode&&wantListen&&!listening) startRec(); },350);
+    }
+  }
+  function stopRobottinoSpeech(){
+    ++speechUtteranceId; cancelNarration(); speechPause=false; speechResumeWanted=false;
+    clearTimeout(contRestartTimer); contRestartTimer=null;
+    try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+    mood.talk=0; updateMicUI();
+    if(contMode&&wantListen){
+      contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(!speechPause&&contMode&&wantListen&&!listening) startRec(); },350);
+    }
+  }
   function speakIt(t){ mood.talk=performance.now()+Math.min(12000,(t||'').length*65+500); if(!ttsOn) return;
+    if(!('speechSynthesis' in window)) return;
+    cancelNarration();
+    const id=beginRobottinoSpeech();
     try{
-      if(!('speechSynthesis' in window)) return;
       const u=new SpeechSynthesisUtterance(t); u.lang='it-IT'; u.rate=persona.rate; u.pitch=persona.pitch; u.onboundary=()=>{ mood.word=performance.now(); };
+      u.onend=()=>finishRobottinoSpeech(id); u.onerror=()=>finishRobottinoSpeech(id);
       const vs=speechSynthesis.getVoices();
       const v=vs.find(x=>/^it/i.test(x.lang)&&/male|uomo|luca|diego|giorgio/i.test(x.name))||vs.find(x=>/^it/i.test(x.lang));
       if(v) u.voice=v;
       speechSynthesis.cancel(); speechSynthesis.speak(u);
-    }catch(e){}
+    }catch(e){ finishRobottinoSpeech(id); }
   }
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const ACC_WORDS={corona:/corona/,fiore:/fiore/,mantello:/mantell/,natale:/natale|babbo/};
   function voiceCmd(raw){
     // v48: comandi rapidi vocali
     const _s = norm(raw||'');
-    if(/ascolto continuo|ascoltami sempre|rimani in ascolto|ascolto sempre/.test(_s)){ setContMode(true); return say3('Ascolto continuo attivo. Puoi parlarmi quando vuoi.'); }
-    if(/smetti di ascoltare|ferma l.ascolto|basta ascoltare|disattiva ascolto continuo/.test(_s)){ setContMode(false); return say3('Ascolto continuo spento.'); }
+    if(/interrompi la voce|smetti di parlare|zitto robottino/.test(_s)){ stopRobottinoSpeech(); return; }
+    if(/ascolto continuo|ascoltami sempre|rimani in ascolto|ascolto sempre/.test(_s)){ setContMode(true,false); return say3('Ascolto continuo attivo. Puoi parlarmi quando vuoi.'); }
+    if(/smetti di ascoltare|ferma l.ascolto|basta ascoltare|disattiva ascolto continuo/.test(_s)){ setContMode(false,false); return say3('Ascolto continuo spento.'); }
     if(/nascondi tutto|solo robot|nascondi i tasti|nascondi i pulsanti/.test(_s)){ hideAllUI(); return say3('Solo robot.'); }
     if(/mostra tutto|mostra i tasti|mostra i pulsanti|mostra comandi/.test(_s)){ showAllUI(); return say3('Ecco di nuovo tutti i pulsanti.'); }
     if(/attiva fotocamera|accendi fotocamera|apri fotocamera/.test(_s)){ camStartEasy(); return; }
@@ -731,7 +764,10 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   const contBtn=document.getElementById('contBtn');
   let rec=null, listening=false, wantListen=false, contMode=(()=>{ try{ return localStorage.getItem('robottino.cont')==='1'; }catch(e){ return false; } })(), contRestartTimer=null;
   function updateMicUI(){
-    if(contMode){
+    if(speechPause){
+      micBtn.classList.add('on'); micBtn.textContent='🔊 Tocca per interrompere';
+      if(contBtn){ contBtn.classList.toggle('on',contMode); contBtn.textContent=contMode?'🔁 Ascolto continuo: ON':'🔁 Ascolto continuo'; }
+    } else if(contMode){
       micBtn.classList.add('on'); micBtn.textContent='🔴 Ascolto continuo';
       if(contBtn){ contBtn.classList.add('on'); contBtn.textContent='🔴 Ascolto continuo: ON'; }
     } else if(listening){
@@ -743,45 +779,72 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     }
     if(contBtn) contBtn.setAttribute('aria-pressed', contMode?'true':'false');
   }
+  let contRetryCount=0, recognitionStartedAt=0;
+  function scheduleContRestart(isFailure){
+    if(!contMode||!wantListen||speechPause||contRestartTimer) return;
+    if(isFailure) contRetryCount++;
+    else contRetryCount=0;
+    if(contRetryCount>=5){
+      contMode=false; wantListen=false; contRetryCount=0;
+      try{ localStorage.setItem('robottino.cont','0'); }catch(e){}
+      updateMicUI();
+      say3('Non riesco a riattivare l’ascolto. Tocca il microfono per riprovare.');
+      return;
+    }
+    const delay=Math.min(350*Math.pow(2,Math.max(0,contRetryCount-1)),5600);
+    contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(contMode&&wantListen&&!speechPause) startRec(); },delay);
+  }
   function startRec(){
-    if(!SR) return;
+    if(!SR||speechPause) return;
     if(listening) return;
     try{ if(rec){ try{rec.abort();}catch(e){} } }catch(e){}
-    rec=new SR(); rec.lang='it-IT'; rec.interimResults=false; rec.maxAlternatives=1; rec.continuous=!!contMode;
-    rec.onresult=e=>{ try{ const t=e.results[e.results.length-1][0].transcript; if(t) voiceCmd(t); }catch(err){} };
-    rec.onend=()=>{
+    let currentRec;
+    try{ currentRec=new SR(); }
+    catch(e){ updateMicUI(); if(contMode&&wantListen) scheduleContRestart(true); return; }
+    rec=currentRec;
+    let hadResult=false;
+    currentRec.lang='it-IT'; currentRec.interimResults=false; currentRec.maxAlternatives=1; currentRec.continuous=!!contMode;
+    currentRec.onresult=e=>{
+      if(rec!==currentRec) return;
+      hadResult=true; contRetryCount=0;
+      try{ const t=e.results[e.results.length-1][0].transcript; if(t) voiceCmd(t); }catch(err){}
+    };
+    currentRec.onend=()=>{
+      if(rec!==currentRec) return;
       listening=false; mood.listen=false;
-      if(contMode && wantListen){
-        clearTimeout(contRestartTimer);
-        contRestartTimer=setTimeout(()=>{ if(contMode && wantListen) startRec(); }, 350);
-        updateMicUI(); return;
-      }
+      if(speechPause){ updateMicUI(); return; }
+      if(contMode&&wantListen){ scheduleContRestart(!hadResult&&Date.now()-recognitionStartedAt<4000); updateMicUI(); return; }
       updateMicUI();
     };
-    rec.onerror=e=>{
-      if(e && e.error==='not-allowed'){
-        wantListen=false; setContMode(false); updateMicUI();
+    currentRec.onerror=e=>{
+      if(rec!==currentRec) return;
+      listening=false; mood.listen=false;
+      if(e&&e.error==='not-allowed'){
+        setContMode(false,false);
+        updateMicUI();
         return say3('Non posso usare il microfono: chiedi a un adulto di consentire il microfono.');
       }
-      listening=false; mood.listen=false;
-      if(contMode && wantListen){
-        clearTimeout(contRestartTimer);
-        contRestartTimer=setTimeout(()=>{ if(contMode && wantListen) startRec(); }, 800);
-        updateMicUI(); return;
+      if(speechPause){ updateMicUI(); return; }
+      if(contMode&&wantListen){
+        // no-speech significa che non è arrivata una frase: in ascolto continuo si riprova senza contarlo come guasto.
+        scheduleContRestart(!(e&&e.error==='no-speech')); updateMicUI(); return;
       }
       updateMicUI();
     };
-    try{ rec.start(); listening=true; wantListen=true; mood.listen=true; updateMicUI(); }catch(e){ listening=false; }
+    try{ currentRec.start(); listening=true; wantListen=true; recognitionStartedAt=Date.now(); mood.listen=true; updateMicUI(); }
+    catch(e){ listening=false; mood.listen=false; updateMicUI(); if(contMode&&wantListen) scheduleContRestart(true); }
   }
   function stopRec(){
-    wantListen=false; clearTimeout(contRestartTimer);
+    wantListen=false; clearTimeout(contRestartTimer); contRestartTimer=null; contRetryCount=0;
     try{ if(rec) rec.stop(); }catch(e){}
     listening=false; mood.listen=false; updateMicUI();
   }
-  function setContMode(on){
+  function setContMode(on,announce=true){
+    clearTimeout(contRestartTimer); contRestartTimer=null;
     contMode=!!on; try{ localStorage.setItem('robottino.cont', contMode?'1':'0'); }catch(e){}
-    if(contMode){ wantListen=true; startRec(); say3('Ascolto continuo attivo. Parla quando vuoi, non devi premere niente.'); }
-    else { stopRec(); say3('Ascolto continuo spento.'); }
+    contRetryCount=0;
+    if(contMode){ wantListen=true; startRec(); if(announce) say3('Ascolto continuo attivo. Parla quando vuoi, non devi premere niente.'); }
+    else { speechResumeWanted=false; stopRec(); if(announce) say3('Ascolto continuo spento.'); }
     updateMicUI();
   }
   // Funzioni Solo robot - definite qui così voiceCmd le trova
@@ -797,6 +860,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   if(!SR){ micBtn.disabled=true; micBtn.textContent='🎤 non disponibile'; if(contBtn) contBtn.disabled=true; }
   else {
     micBtn.addEventListener('click',()=>{
+      if(speechPause){ stopRobottinoSpeech(); return; }
       if(contMode){ setContMode(false); return; }
       if(listening){ stopRec(); return; }
       startRec();
@@ -1101,24 +1165,25 @@ function eduQs(topic){
     // ---- 10 fiabe famose, lette a voce con pause e ritmo da narratore (nessun testo a schermo) ----
   const NARR68=["C'erano una volta tre porcellini che decisero di costruirsi ciascuno una casa. Il primo porcellino fece la sua casa di paglia, in fretta e senza pensarci troppo. Il secondo la fece di legno, un po' più robusta. Il terzo porcellino lavorò con pazienza e costruì la sua casa di mattoni, uno dopo l'altro. Un giorno arrivò il lupo, che soffiò forte davanti alla casa di paglia, e la paglia volò via. Il primo porcellino corse dal fratello. Il lupo soffiò di nuovo e la casa di legno tremò e cadde. Allora i due porcellini corsero a rifugiarsi nella casa di mattoni. Il lupo soffiò e soffiò, ma i mattoni non si mossero di un millimetro. Il lupo provò a entrare dal camino, ma il terzo porcellino aveva acceso il fuoco e l'acqua nella pentola bolliva. Il lupo scappò via e non si fece vedere mai più. I tre porcellini vissero felici e contenti nella casa di mattoni. Buonanotte, porcellini.", "C'era una volta una bambina che tutti chiamavano Cappuccetto Rosso, perché portava sempre un mantellino rosso. Un giorno la mamma le chiese di portare un cestino di dolcetti alla nonna, che abitava dall'altra parte del bosco. Cappuccetto Rosso promise di stare attenta e partì. Nel bosco incontrò un lupo, che le chiese dove stesse andando. Lei gli rispose con sincerità, e il lupo corse per primo alla casa della nonna. Quando Cappuccetto Rosso arrivò, qualcosa le sembrò strano, ma in quel momento passò lì vicino un cacciatore gentile, che capì subito che c'era un problema e la aiutò. Tutto finì bene: la nonna e la nipotina mangiarono i dolcetti insieme, e Cappuccetto Rosso imparò che ascoltare la mamma e chiedere aiuto è sempre una buona idea. Buonanotte, Cappuccetto Rosso.", "Una lepre si vantava sempre di essere la più veloce del bosco. Un giorno una tartaruga, stanca di sentirla parlare, disse: facciamo una gara! La lepre rise forte, ma accettò. La gara partì, e la lepre corse così veloce che a metà strada decise di fare un sonnellino, sicura di vincere comunque. La tartaruga, lenta ma costante, non si fermò mai. Quando la lepre si svegliò, la tartaruga stava già tagliando il traguardo. La lepre capì che la costanza vale più della fretta. Buonanotte, e ricordati: piano piano si va lontano.", "C'era una volta un falegname di nome Geppetto, che un giorno intagliò nel legno un burattino. Il burattino, chiamato Pinocchio, prese vita. Era curioso e birichino: non ascoltava i consigli, si cacciava nei guai e diceva bugie che gli facevano crescere il naso. Un giorno, sbagliando strada, fu inghiottito da un grande pesce, ma lì dentro ritrovò Geppetto. Insieme trovarono la via di casa. Pinocchio capì che essere sinceri e impegnarsi rende davvero un bambino vero. Diventò bravo e buono, e un giorno si trasformò finalmente in un bambino in carne e ossa. Buonanotte, Pinocchio.", "Una mattina, nel bosco, una bambina dai capelli biondi e ricci uscì a fare una passeggiata. Si chiamava Riccioli d'oro, e aveva un gran naso per le cose buone. Arrivò davanti a una casetta di legno con la porta socchiusa, così entrò piano piano. In cucina c'erano tre ciotole fumanti sul tavolo: una grande, una media e una piccola. Riccioli d'oro assaggiò la zuppa della ciotola grande, ma era troppo calda. Assaggiò quella media, ma era troppo fredda. Infine assaggiò quella piccola, e stava proprio bene! Poi provò le tre sedie: la grande era troppo alta, la media troppo dura, e la piccola si ruppe sotto il suo peso, e lei rise. Stanca, salì al piano di sopra e trovò tre letti: uno troppo duro, uno troppo morbido, e uno piccolo, morbido e caldo. Si addormentò subito. Proprio in quel momento tornarono i tre orsi che vivevano lì: papà orso, mamma orsa e il piccolo orsetto. Scoprirono le ciotole mangiate e le sedie rotte, e si chiesero chi fosse stato. Quando videro Riccioli d'oro addormentata nel letto piccolo, l'orsetto le sorrise. Lei si svegliò, si scusò con tanta vergogna e promise di non entrare più in casa d'altri senza permesso. Gli orsi la perdonarono, e insieme fecero colazione in pace. Buonanotte, Riccioli d'oro.", "C'era una volta una ragazza di nome Cenerentola, che viveva con la matrigna e le due sorellastre. Dopo la morte del padre lavorava dalla mattina alla sera, sempre in mezzo alla cenere del camino, e per questo la chiamavano Cenerentola. Un giorno al castello fu annunciato un grande ballo, e le sorellastre si prepararono con cura, lasciandola a casa con mille faccende. Cenerentola, triste, si mise a piangere sotto il melo del giardino. Apparve allora una fata gentile, che con la bacchetta trasformò una zucca in carrozza, i topolini in cavalli e il vecchio vestito in un abito di seta. Le raccomandò di tornare prima di mezzanotte. Al ballo il principe la vide e danzò con lei tutta la sera. Allo scoccare della mezzanotte Cenerentola scappò via così in fretta che perse una scarpetta di cristallo. Il principe la cercò per tutto il regno, e quando arrivò a casa sua la scarpetta entrò perfettamente nel suo piede. Si sposarono e vissero felici e contenti. Buonanotte, Cenerentola.", "C'era una volta un imperatore che amava i vestiti nuovi più di ogni altra cosa. Un giorno arrivarono due furbi tessitori, che dissero di saper tessere una stoffa meravigliosa: era così sottile che diventava invisibile agli sciocchi e a chi non era adatto al suo posto. L'imperatore ordinò subito un abito così. I tessitori finsero di lavorare a un telaio vuoto, e chiesero molto oro. Quando l'abito fu pronto, l'imperatore finse di indossarlo, e tutti i cortigiani lo lodavano, per non sembrare sciocchi. Così l'imperatore sfilò per la città, quasi nudo. Nessuno osava dire la verità, finché un bambino esclamò: ma l'imperatore non ha niente addosso! Allora la folla cominciò a ridere, e anche l'imperatore capì di essere stato ingannato. Da quel giorno imparò ad ascoltare anche la voce sincera dei bambini. Buonanotte.", "C'era una volta un ragazzo di nome Jack, che viveva con la mamma in una casetta di campagna. Erano poveri, e un giorno la mamma gli chiese di vendere al mercato la vecchia mucca. Lungo la strada Jack incontrò un uomo che gli offrì cinque fagioli magici in cambio. Jack accettò, ma la mamma, arrabbiata, buttò i fagioli dalla finestra. La mattina dopo, al posto del seme, era spuntata una pianta altissima, che arrivava fino alle nuvole. Jack si arrampicò, e in cima trovò un castello dove viveva un gigante. Jack entrò di nascosto, prese una borsa piena di monete d'oro e una gallina che faceva uova d'oro. Scese in fretta dalla pianta, e quando il gigante lo inseguì, Jack tagliò la pianta, che si piegò dolcemente a terra. La mamma e Jack vissero felici, con la gallina che ogni mattina faceva un uovo. Buonanotte, Jack.", "Un contadino aveva una gallina che ogni giorno deponeva un uovo d'oro. Diventò ricco, ma poco a poco volle di più. Pensò: se la gallina fa un uovo d'oro al giorno, dentro ce ne saranno tanti tutti insieme! Così decise di cercare l'oro dentro la gallina, ma la gallina era una gallina comune, e l'oro non c'era. Il contadino rimase senza più uova, e capì che chi vuole tutto in fretta rischia di perdere anche quello che ha già. Da allora imparò ad avere pazienza e a dire grazie per ciò che riceve ogni giorno. Buonanotte.", "Un re e una regina ebbero una figlia tanto bella, e per festeggiarla invitarono tutte le fate del regno. Ma ne dimenticarono una, che si offese e lanciò una profezia: la principessa si sarebbe punta con un fuso e avrebbe dormito per cento anni. Una delle fate buone addolcì la magia: la principessa non si sarebbe spenta, ma avrebbe solo dormito. Il re fece bruciare tutti i fusi del regno, ma la principessa, cresciuta, trovò in una torre una vecchia che filava, e si punse. Cadde in un sonno profondo, e con lei si addormentò tutto il castello. Intorno crebbero rose fitte come una siepe. Passarono cento anni, finché arrivò un giovane principe, che attraversò le rose e trovò la principessa. La svegliò con un bacio gentile, e tutto il castello si risvegliò. Si sposarono e vissero felici. Buonanotte, bella addormentata."];
   let NARR=NARR68;
-  let narrIdx=-1, narrId=0;
+  let narrIdx=-1;
   function narrVoice(){ const vs=speechSynthesis.getVoices(); return vs.find(x=>/^it/i.test(x.lang)&&/male|uomo|luca|diego|giorgio/i.test(x.name))||vs.find(x=>/^it/i.test(x.lang))||null; }
   function narrate(text){
     if(!ttsOn||!('speechSynthesis' in window)) return;
-    const id=++narrId;
-    speechSynthesis.cancel();
+    const id=++narrId, speechId=beginRobottinoSpeech();
     const parts=text.split(/[.!?…]+\s+/).map(x=>x.trim()).filter(Boolean);
-    const v=narrVoice(); let k=0;
+    let v=null, k=0;
+    try{ speechSynthesis.cancel(); v=narrVoice(); }
+    catch(e){ mood.talk=0; finishRobottinoSpeech(speechId); return; }
     mood.talk=performance.now()+600000;
     const next=()=>{
-      if(id!==narrId) return;
-      if(k>=parts.length){ mood.talk=0; return; }
+      if(id!==narrId||speechId!==speechUtteranceId) return;
+      if(k>=parts.length){ mood.talk=0; finishRobottinoSpeech(speechId); return; }
       const u=new SpeechSynthesisUtterance(parts[k++]+'.');
       u.lang='it-IT'; u.rate=0.9; u.pitch=1.0; if(v) u.voice=v;
       u.onboundary=()=>{ mood.word=performance.now(); };
-      u.onend=()=>setTimeout(next,700);
-      u.onerror=()=>setTimeout(next,200);
-      speechSynthesis.speak(u);
+      u.onend=()=>{ if(id===narrId&&speechId===speechUtteranceId) setTimeout(next,700); };
+      u.onerror=()=>{ if(id===narrId&&speechId===speechUtteranceId) setTimeout(next,200); };
+      try{ speechSynthesis.speak(u); }catch(e){ setTimeout(next,200); }
     };
     next();
   }
