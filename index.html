@@ -1925,13 +1925,15 @@ function eduQs(topic){
     const key=aiKey(); if(!key) return null;
     try{
       const r=await fetch(aiCfg.url+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:aiCfg.model,messages:[{role:'system',content:sysPrompt()},{role:'user',content:prompt}],max_tokens:300})});
-      const j=await r.json(); return (j.choices&&j.choices[0].message.content)||null;
+      if(!r.ok) return null;
+      const j=await r.json(), text=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+      return typeof text==='string'&&text.trim()?text:null;
     }catch(e){ return null; }
   }
   function storia(){
     const eta=fascia==='3-6'?'3-6':'6-8';
     aiPlain('Racconta una breve storia della buonanotte per bambini di '+eta+' anni, in italiano, in massimo sei frasi semplici, con lieto fine. Non usare tag tra parentesi quadre.').then(t=>{
-      if(t&&!BAD_WORDS.test(norm(t))){ narrate(t.replace(/\[\w+\]/g,'').trim()); }
+      if(t&&!BAD_WORDS.test(norm(t))){ const sp=splitEmo(t); playEmo(sp.tag); narrate(sp.text); }
       else { narrIdx=(narrIdx+1)%NARR.length; narrate(NARR[narrIdx]); }
     });
   }
