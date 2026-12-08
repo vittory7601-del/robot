@@ -708,8 +708,8 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     clearSpeechWatchdog();
     speechPause=false; mood.talk=0;
     updateMicUI();
-  scheduleSpeechResume();
-    
+    scheduleSpeechResume();
+  }
   // Interrompere la voce non cambia wantListen: ascolto spento solo da setContMode(false) o stopRec().
   function stopRobottinoSpeech(){
     settleRobottinoSpeechPromise(speechPromiseId);
