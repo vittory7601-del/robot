@@ -1375,6 +1375,7 @@ function eduQs(topic){
       LS.set('robottino.url',aiCfg.url); LS.set('robottino.model',aiCfg.model); LS.set('robottino.key',document.getElementById('pKey').value.trim());
       LS.set('robottino.cam', document.getElementById('pCam').checked?'1':'0');
       LS.set('robottino.camAI', document.getElementById('pCamAI').checked?'1':'0');
+      if(!document.getElementById('pCamAI').checked) cancelCamDescribe();
       if(!document.getElementById('pCam').checked){ try{ camStop(); }catch(e){} }
       if(typeof setContMode==='function'){ const want=document.getElementById('pCont').checked; if(want!==contMode) setContMode(want); }
       say3('Impostazioni salvate.');
@@ -1385,6 +1386,7 @@ function eduQs(topic){
     });
     document.getElementById('pCamOpen').addEventListener('click',()=>{
       LS.set('robottino.cam','1'); LS.set('robottino.camAI', document.getElementById('pCamAI').checked?'1':'0');
+      if(!document.getElementById('pCamAI').checked) cancelCamDescribe();
       document.getElementById('parPanel').classList.remove('open');
       setTimeout(()=>{ camStart(); }, 250);
     });
@@ -2072,11 +2074,12 @@ function eduQs(topic){
   document.getElementById('mIStory').addEventListener('click',openIst);
   document.getElementById('istClose').addEventListener('click',()=>{ document.getElementById('istPanel').classList.remove('open'); });
   // ---- v48: Fotocamera FACILE - tasto in alto, sblocco genitori in 1 tocco, senza cercare nei menu ----
-  let camStream=null, camTimer=null, camRequestId=0, camStarting=false;
+  let camStream=null, camTimer=null, camRequestId=0, camStarting=false, camDescribeId=0, camDescribeController=null, camDescribeBusy=false;
   const camAllowed=()=>LS.get('robottino.cam','0')==='1';
   const camAIAllowed=()=>LS.get('robottino.camAI','0')==='1';
   function showCamAsk(){ document.getElementById('camAsk').classList.add('open'); }
   function hideCamAsk(){ document.getElementById('camAsk').classList.remove('open'); }
+  function cancelCamDescribe(){ camDescribeId++; camDescribeBusy=false; if(camDescribeController){ try{ camDescribeController.abort(); }catch(e){} camDescribeController=null; } }
   async function camStart(){
     if(!camAllowed()){ showCamAsk(); return say3('Fotocamera spenta. Tocca "Sono un genitore" per attivarla.'); }
     if(camStream||camStarting) return;
@@ -2105,7 +2108,7 @@ function eduQs(topic){
     camStart();
   }
   function camStop(){
-    camRequestId++; camStarting=false;
+    cancelCamDescribe(); camRequestId++; camStarting=false;
     const stream=camStream; camStream=null;
     if(stream) stream.getTracks().forEach(t=>t.stop());
     clearTimeout(camTimer); camTimer=null;
@@ -2127,18 +2130,28 @@ function eduQs(topic){
     say3('Foto fatta!');
   }
   async function camDescribe(){
-    if(!camAIAllowed()) return say3('Chiedi a un adulto di permettere al robottino di descrivere le immagini.');
-    if(!aiKey()) return say3('Serve la chiave IA: chiedi a un adulto.');
+    if(!camAllowed()||!camAIAllowed()) return say3('Chiedi a un adulto di permettere al robottino di descrivere le immagini.');
+    if(camDescribeBusy) return say3('Sto già guardando. Aspetta un momento.');
+    const key=aiKey(); if(!key) return say3('Serve la chiave IA: chiedi a un adulto.');
     if(msgsToday()>=msgLimit()) return say3('Per oggi basta! Ci vediamo domani.');
     const c=camFrame(); if(!c) return say3('Aspetta un attimo, la fotocamera si sta accendendo.');
+    const img=c.toDataURL('image/jpeg',0.7), requestId=++camDescribeId; camDescribeBusy=true;
     LS.set('robottino.msgs.'+dayKey(),String(msgsToday()+1));
-    const img=c.toDataURL('image/jpeg',0.7);
     say3('Guardo bene...');
+    let controller=null, timeoutId=null;
     try{
-      const r=await fetch(aiCfg.url+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+aiKey()},body:JSON.stringify({model:aiCfg.model,max_tokens:150,messages:[{role:'system',content:sysPrompt()+' Descrivi quello che vedi in modo semplice e gentile. Non dire nomi e non descrivere persone nel dettaglio.'},{role:'user',content:[{type:'text',text:'Cosa vedi?'},{type:'image_url',image_url:{url:img}}]}]})});
-      const j=await r.json(); const a=(j.choices&&j.choices[0].message.content)||'Non capisco bene.';
-      const sp=splitEmo(a); playEmo(sp.tag); longSay(sp.text);
-    }catch(e){ say3('Non riesco a guardare adesso. Riprova.'); }
+      if(typeof AbortController==='function'){ controller=new AbortController(); camDescribeController=controller; }
+      const options={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:aiCfg.model,max_tokens:150,messages:[{role:'system',content:sysPrompt()+' Descrivi quello che vedi in modo semplice e gentile. Non dire nomi e non descrivere persone nel dettaglio.'},{role:'user',content:[{type:'text',text:'Cosa vedi?'},{type:'image_url',image_url:{url:img}}]}]})};
+      if(controller) options.signal=controller.signal;
+      const timeout=new Promise((_,reject)=>{ timeoutId=setTimeout(()=>{ if(controller){ try{ controller.abort(); }catch(e){} } reject(new Error('camera description timed out')); },20000); });
+      const r=await Promise.race([fetch(aiCfg.url+'/chat/completions',options),timeout]);
+      if(!r.ok) throw new Error('camera description failed: '+r.status);
+      const j=await r.json(), raw=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+      if(requestId!==camDescribeId||!camAllowed()||!camAIAllowed()) return;
+      const answer=safeText(typeof raw==='string'&&raw.trim()?raw:'Non capisco bene.');
+      const sp=splitEmo(answer); playEmo(sp.tag); longSay(sp.text||'Eccomi!');
+    }catch(e){ if(requestId===camDescribeId) say3('Non riesco a guardare adesso. Riprova.'); }
+    finally{ clearTimeout(timeoutId); if(requestId===camDescribeId){ camDescribeBusy=false; if(camDescribeController===controller) camDescribeController=null; } }
   }
   // Collegamenti fotocamera facile
   document.getElementById('mCam').addEventListener('click',camStartEasy);
