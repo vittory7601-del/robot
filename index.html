@@ -1973,7 +1973,7 @@ function eduQs(topic){
     const sp=splitEmo(raw); playEmo(sp.tag);
     const parts=sp.text.split(/SCELTE:/i);
     const story=safeText((parts[0]||'').trim());
-    const choices=[...(parts[1]||'').matchAll(/([AB])\)\s*([^|\n]+)/gi)].map(m=>({k:m[1].toUpperCase(),t:m[2].trim()}));
+    const choices=[...(parts[1]||'').matchAll(/([AB])\)\s*([^|\n]+)/gi)].map(m=>({k:m[1].toUpperCase(),t:m[2].trim().slice(0,120)})).filter(c=>c.t&&!BAD_WORDS.test(norm(c.t)));
     if(story) speakIt(story);
     const finito=/\bFINE\b/.test(sp.text)||choices.length===0;
     if(finito){ ist.active=false; istRender([],true); setTimeout(()=>speakIt('Che bella storia! Grazie per aver giocato con me!'),300); }
@@ -1982,7 +1982,8 @@ function eduQs(topic){
   function istRender(choices,finito){
     const box=document.getElementById('istBody');
     if(finito){ box.innerHTML='<div class="eduH">Fine della storia!</div><div class="eduBar"><button id="istNew" type="button">Nuova storia</button></div>'; document.getElementById('istNew').addEventListener('click',openIst); return; }
-    box.innerHTML='<div class="eduH">Che cosa succede adesso?</div><div class="eduOpts">'+choices.map(c=>'<button data-c="'+c.k+'">'+c.t+'</button>').join('')+'</div><p class="eduMeta">Puoi toccare una scelta o dirla a voce: "A" o "B".</p>';
+    const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    box.innerHTML='<div class="eduH">Che cosa succede adesso?</div><div class="eduOpts">'+choices.map(c=>'<button data-c="'+(c.k==='A'?'A':'B')+'">'+escapeHTML(c.t)+'</button>').join('')+'</div><p class="eduMeta">Puoi toccare una scelta o dirla a voce: "A" o "B".</p>';
     box.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{ const c=choices.find(x=>x.k===b.dataset.c); if(c) istChoose(c.t); }));
   }
   function istBusy(on){
