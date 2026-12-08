@@ -951,6 +951,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   let chatQueue=Promise.resolve(), chatEpoch=0, chatAbort=null;
   let chatHist=[{role:'system',content:'Sei Robottino, un robottino amichevole per bambini. Rispondi in italiano, in modo breve (2-3 frasi), semplice e gentile.'}];
   const aiKey=()=>{ try{ return localStorage.getItem('robottino.key')||''; }catch(e){ return ''; } };
+  const AI_CHAT_TIMEOUT_MS=20000;
   async function runAiChat(text,key,epoch){
     if(epoch!==chatEpoch) return;
     const system=chatHist[0]&&chatHist[0].role==='system'?chatHist[0]:{role:'system',content:sysPrompt()};
@@ -960,12 +961,13 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     try{
       for(let attempt=0;attempt<2;attempt++){
         if(epoch!==chatEpoch) return;
-        let controller=null;
+        let controller=null, timeoutId=null;
         try{
           if(typeof AbortController==='function'){ controller=new AbortController(); chatAbort=controller; }
           const options={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:aiCfg.model,messages,max_tokens:150})};
           if(controller) options.signal=controller.signal;
-          const r=await fetch(aiCfg.url+'/chat/completions',options);
+          const timeout=new Promise((_,reject)=>{ timeoutId=setTimeout(()=>{ if(controller){ try{ controller.abort(); }catch(e){} } reject(new Error('AI request timed out')); },AI_CHAT_TIMEOUT_MS); });
+          const r=await Promise.race([fetch(aiCfg.url+'/chat/completions',options),timeout]);
           if(!r.ok) throw new Error('AI request failed: '+r.status);
           const j=await r.json();
           const answer=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'Non so cosa dire...';
@@ -978,7 +980,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
           if(epoch!==chatEpoch) return;
           if(attempt===0) await say3('Un momento, ci riprovo...');
           else { mood.think=false; await say3('Non riesco a collegarmi. Controlla la connessione e riprova tra un po.'); }
-        }finally{ if(chatAbort===controller) chatAbort=null; }
+        }finally{ clearTimeout(timeoutId); if(chatAbort===controller) chatAbort=null; }
       }
     }finally{ if(epoch===chatEpoch) mood.think=false; }
   }
