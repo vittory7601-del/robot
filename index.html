@@ -706,7 +706,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   function finishRobottinoSpeech(id){
     if(id!==speechUtteranceId) return;
     clearSpeechWatchdog();
-    speechPause=false;
+    speechPause=false; mood.talk=0;
     updateMicUI();
     if(contMode&&wantListen){
       clearTimeout(contRestartTimer);
@@ -725,13 +725,15 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
       contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(!speechPause&&contMode&&wantListen&&!listening) startRec(); },350);
     }
   }
-  function speakIt(t){ mood.talk=performance.now()+Math.min(12000,(t||'').length*65+500); if(!ttsOn||!('speechSynthesis' in window)) return Promise.resolve();
+  function speakIt(t){
+    if(!ttsOn||!('speechSynthesis' in window)){ mood.talk=0; return Promise.resolve(); }
+    mood.talk=performance.now()+Math.min(12000,(t||'').length*65+500);
     cancelNarration();
     const id=beginRobottinoSpeech(); speechPromiseId=id;
     return new Promise(resolve=>{
       speechPromiseResolve=resolve;
       try{
-        const u=new SpeechSynthesisUtterance(t); u.lang='it-IT'; u.rate=persona.rate; u.pitch=persona.pitch; u.onboundary=()=>{ mood.word=performance.now(); };
+        const u=new SpeechSynthesisUtterance(t); u.lang='it-IT'; u.rate=persona.rate; u.pitch=persona.pitch; u.onboundary=()=>{ if(id!==speechUtteranceId) return; const now=performance.now(); mood.word=now; mood.talk=now+600; };
         u.onend=()=>{ finishRobottinoSpeech(id); settleRobottinoSpeechPromise(id); };
         u.onerror=()=>{ finishRobottinoSpeech(id); settleRobottinoSpeechPromise(id); };
         const vs=speechSynthesis.getVoices();
@@ -1257,7 +1259,7 @@ function eduQs(topic){
       if(k>=parts.length){ mood.talk=0; finishRobottinoSpeech(speechId); return; }
       const part=parts[k++]+'.', u=new SpeechSynthesisUtterance(part);
       u.lang='it-IT'; u.rate=0.9; u.pitch=1.0; if(v) u.voice=v;
-      u.onboundary=()=>{ mood.word=performance.now(); };
+      u.onboundary=()=>{ if(id!==narrId||speechId!==speechUtteranceId) return; const now=performance.now(); mood.word=now; mood.talk=now+600; };
       u.onend=()=>{ if(id===narrId&&speechId===speechUtteranceId){ clearSpeechWatchdog(); setTimeout(next,700); } };
       u.onerror=()=>{ if(id===narrId&&speechId===speechUtteranceId){ clearSpeechWatchdog(); setTimeout(next,200); } };
       armSpeechWatchdog(speechId,part,()=>{ mood.talk=0; finishRobottinoSpeech(speechId); });
@@ -1362,7 +1364,8 @@ function eduQs(topic){
       +'<div id="pPinBox" style="display:none;margin-top:10px"><label class="eduY">Nuovo codice (4 cifre)<input id="pPinNew" type="tel" inputmode="numeric" maxlength="4" placeholder="••••"></label><button id="pPinSave" type="button">Salva nuovo codice</button></div>';
     document.getElementById('pProv').addEventListener('change',e=>{ if(e.target.value==='custom') return; const [u,m]=e.target.value.split('|'); document.getElementById('pUrl').value=u; document.getElementById('pModel').value=m; });
     document.getElementById('pSave').addEventListener('click',()=>{
-      ttsOn=document.getElementById('pTts').checked; LS.set('robottino.tts',ttsOn?'1':'0');
+      const hadTts=ttsOn; ttsOn=document.getElementById('pTts').checked; LS.set('robottino.tts',ttsOn?'1':'0');
+      if(hadTts&&!ttsOn) stopRobottinoSpeech();
       robName=document.getElementById('pName').value.trim().slice(0,24); LS.set('robottino.name',robName);
       const memoryWant=document.getElementById('pChatMemory').checked;
       if(memoryWant!==chatMemoryOn){ chatMemoryOn=memoryWant; LS.set('robottino.chatMemory',chatMemoryOn?'1':'0'); if(chatMemoryOn) saveChatMemory(); else resetChat(); }
