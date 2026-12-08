@@ -676,7 +676,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
 
   // ---- Voce: il robottino parla e ascolta (microfono) ----
   const SPEECH_WATCHDOG_MIN_MS=15000, SPEECH_WATCHDOG_MAX_MS=90000, SPEECH_WATCHDOG_PER_CHAR_MS=130;
-  let speechPause=false, speechUtteranceId=0, speechResumeWanted=false, narrId=0, speechPromiseId=0, speechPromiseResolve=null, speechWatchdogTimer=null;
+  let speechPause=false, speechUtteranceId=0, narrId=0, speechPromiseId=0, speechPromiseResolve=null, speechWatchdogTimer=null;
   function clearSpeechWatchdog(){ clearTimeout(speechWatchdogTimer); speechWatchdogTimer=null; }
   function armSpeechWatchdog(id,text,onTimeout){
     clearSpeechWatchdog();
@@ -697,7 +697,6 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     if(speechPromiseResolve) settleRobottinoSpeechPromise(speechPromiseId);
     clearSpeechWatchdog();
     const id=++speechUtteranceId;
-    speechResumeWanted=!!(contMode&&wantListen);
     speechPause=true;
     clearTimeout(contRestartTimer);
     if(listening){ try{ if(rec) rec.stop(); }catch(e){} }
@@ -709,7 +708,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     clearSpeechWatchdog();
     speechPause=false;
     updateMicUI();
-    if(speechResumeWanted&&contMode&&wantListen){
+    if(contMode&&wantListen){
       clearTimeout(contRestartTimer);
       contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(!speechPause&&contMode&&wantListen&&!listening) startRec(); },350);
     }
@@ -717,11 +716,12 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   function stopRobottinoSpeech(){
     settleRobottinoSpeechPromise(speechPromiseId);
     clearSpeechWatchdog();
-    ++speechUtteranceId; cancelNarration(); speechPause=false; speechResumeWanted=false;
+    ++speechUtteranceId; cancelNarration(); speechPause=false;
     clearTimeout(contRestartTimer); contRestartTimer=null;
     try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
     mood.talk=0; updateMicUI();
-    if(contMode&&wantListen){
+    if(contMode){
+      wantListen=true;
       contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(!speechPause&&contMode&&wantListen&&!listening) startRec(); },350);
     }
   }
@@ -824,6 +824,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     contRestartTimer=setTimeout(()=>{ contRestartTimer=null; if(contMode&&wantListen&&!speechPause) startRec(); },delay);
   }
   function startRec(){
+    if(contMode) wantListen=true;
     if(!SR||speechPause) return;
     if(listening) return;
     try{ if(rec){ try{rec.abort();}catch(e){} } }catch(e){}
@@ -873,7 +874,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     contMode=!!on; try{ localStorage.setItem('robottino.cont', contMode?'1':'0'); }catch(e){}
     contRetryCount=0;
     if(contMode){ wantListen=true; startRec(); if(announce) say3('Ascolto continuo attivo. Parla quando vuoi, non devi premere niente.'); }
-    else { speechResumeWanted=false; stopRec(); if(announce) say3('Ascolto continuo spento.'); }
+    else { stopRec(); if(announce) say3('Ascolto continuo spento.'); }
     updateMicUI();
   }
   // Funzioni Solo robot - definite qui così voiceCmd le trova
@@ -890,14 +891,18 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   else {
     micBtn.addEventListener('click',()=>{
       if(speechPause){ stopRobottinoSpeech(); return; }
-      if(contMode){ setContMode(false); return; }
+      if(contMode){ if(!wantListen){ startRec(); return; } setContMode(false); return; }
       if(listening){ stopRec(); return; }
       startRec();
     });
     if(contBtn) contBtn.addEventListener('click',()=>{ setContMode(!contMode); });
     // se era attivo prima, riaccendilo ma solo dopo un tocco (i browser lo richiedono): lo mostriamo come ON e partiamo al primo tocco
     updateMicUI();
-    document.addEventListener('pointerdown', function _firstTap(){ if(contMode && !listening && !wantListen){ startRec(); } document.removeEventListener('pointerdown', _firstTap); }, {once:false});
+    document.addEventListener('pointerdown', function _firstTap(e){
+      const onMicControl=!!(e.target&&e.target.closest&&e.target.closest('#mic,#contBtn'));
+      if(contMode && !listening && !wantListen && !onMicControl) startRec();
+      document.removeEventListener('pointerdown', _firstTap);
+    }, {once:false});
   }
 
   // ---- Cura di Robottino (come nel file 2D): fame, gioco, pulizia, energia, bagno ----
