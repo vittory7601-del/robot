@@ -675,7 +675,19 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   document.querySelectorAll('#accs button').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.acc; setAcc(k,!ACC[k].visible); say3(ACC[k].visible?'Come sto? Mi piace!':'Tolto!'); }));
 
   // ---- Voce: il robottino parla e ascolta (microfono) ----
-  let speechPause=false, speechUtteranceId=0, speechResumeWanted=false, narrId=0, speechPromiseId=0, speechPromiseResolve=null;
+  const SPEECH_WATCHDOG_MIN_MS=15000, SPEECH_WATCHDOG_MAX_MS=90000, SPEECH_WATCHDOG_PER_CHAR_MS=130;
+  let speechPause=false, speechUtteranceId=0, speechResumeWanted=false, narrId=0, speechPromiseId=0, speechPromiseResolve=null, speechWatchdogTimer=null;
+  function clearSpeechWatchdog(){ clearTimeout(speechWatchdogTimer); speechWatchdogTimer=null; }
+  function armSpeechWatchdog(id,text,onTimeout){
+    clearSpeechWatchdog();
+    const ms=Math.max(SPEECH_WATCHDOG_MIN_MS,Math.min(SPEECH_WATCHDOG_MAX_MS,(text||'').length*SPEECH_WATCHDOG_PER_CHAR_MS+20000));
+    speechWatchdogTimer=setTimeout(()=>{
+      speechWatchdogTimer=null;
+      if(id!==speechUtteranceId) return;
+      try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+      onTimeout();
+    },ms);
+  }
   function settleRobottinoSpeechPromise(id){
     if(id!==speechPromiseId||!speechPromiseResolve) return;
     const resolve=speechPromiseResolve; speechPromiseResolve=null; resolve();
@@ -683,6 +695,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   function cancelNarration(){ narrId++; }
   function beginRobottinoSpeech(){
     if(speechPromiseResolve) settleRobottinoSpeechPromise(speechPromiseId);
+    clearSpeechWatchdog();
     const id=++speechUtteranceId;
     speechResumeWanted=!!(contMode&&wantListen);
     speechPause=true;
@@ -693,6 +706,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   }
   function finishRobottinoSpeech(id){
     if(id!==speechUtteranceId) return;
+    clearSpeechWatchdog();
     speechPause=false;
     updateMicUI();
     if(speechResumeWanted&&contMode&&wantListen){
@@ -702,6 +716,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   }
   function stopRobottinoSpeech(){
     settleRobottinoSpeechPromise(speechPromiseId);
+    clearSpeechWatchdog();
     ++speechUtteranceId; cancelNarration(); speechPause=false; speechResumeWanted=false;
     clearTimeout(contRestartTimer); contRestartTimer=null;
     try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
@@ -722,6 +737,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
         const vs=speechSynthesis.getVoices();
         const v=vs.find(x=>/^it/i.test(x.lang)&&/male|uomo|luca|diego|giorgio/i.test(x.name))||vs.find(x=>/^it/i.test(x.lang));
         if(v) u.voice=v;
+        armSpeechWatchdog(id,t,()=>{ finishRobottinoSpeech(id); settleRobottinoSpeechPromise(id); });
         speechSynthesis.cancel(); speechSynthesis.speak(u);
       }catch(e){ finishRobottinoSpeech(id); settleRobottinoSpeechPromise(id); }
     });
@@ -1221,12 +1237,13 @@ function eduQs(topic){
     const next=()=>{
       if(id!==narrId||speechId!==speechUtteranceId) return;
       if(k>=parts.length){ mood.talk=0; finishRobottinoSpeech(speechId); return; }
-      const u=new SpeechSynthesisUtterance(parts[k++]+'.');
+      const part=parts[k++]+'.', u=new SpeechSynthesisUtterance(part);
       u.lang='it-IT'; u.rate=0.9; u.pitch=1.0; if(v) u.voice=v;
       u.onboundary=()=>{ mood.word=performance.now(); };
-      u.onend=()=>{ if(id===narrId&&speechId===speechUtteranceId) setTimeout(next,700); };
-      u.onerror=()=>{ if(id===narrId&&speechId===speechUtteranceId) setTimeout(next,200); };
-      try{ speechSynthesis.speak(u); }catch(e){ setTimeout(next,200); }
+      u.onend=()=>{ if(id===narrId&&speechId===speechUtteranceId){ clearSpeechWatchdog(); setTimeout(next,700); } };
+      u.onerror=()=>{ if(id===narrId&&speechId===speechUtteranceId){ clearSpeechWatchdog(); setTimeout(next,200); } };
+      armSpeechWatchdog(speechId,part,()=>{ mood.talk=0; finishRobottinoSpeech(speechId); });
+      try{ speechSynthesis.speak(u); }catch(e){ clearSpeechWatchdog(); setTimeout(next,200); }
     };
     next();
   }
