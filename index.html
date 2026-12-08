@@ -991,7 +991,8 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
           const r=await Promise.race([fetch(aiCfg.url+'/chat/completions',options),timeout]);
           if(!r.ok) throw new Error('AI request failed: '+r.status);
           const j=await r.json();
-          const answer=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'Non so cosa dire...';
+          const rawAnswer=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+          const answer=safeText(typeof rawAnswer==='string'&&rawAnswer.trim()?rawAnswer:'Non so cosa dire...');
           if(epoch!==chatEpoch) return;
           chatHist=[system,...[...history,{role:'user',content:text},{role:'assistant',content:answer}].slice(-10)];
           mood.think=false;
