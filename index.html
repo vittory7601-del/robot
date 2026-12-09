@@ -212,10 +212,10 @@ let camCloseT=0;
     pm.dispose();
   })();
 
-  const hemi=new THREE.HemisphereLight(0xfff3df,0xe8cfae,.95); scene.add(hemi);
-  const key=new THREE.DirectionalLight(0xffe3b8,1.15); key.position.set(3,7,6); key.castShadow=true;
+  const hemi=new THREE.HemisphereLight(0xfff3df,0xe8cfae,1.05); scene.add(hemi);
+  const key=new THREE.DirectionalLight(0xffe3b8,1.08); key.position.set(3,7,6); key.castShadow=true;
   key.shadow.mapSize.set(1024,1024); key.shadow.bias=-0.0008; scene.add(key);
-  const rim=new THREE.DirectionalLight(0xbfe9ff,.9); rim.position.set(-4,4,-5); scene.add(rim); let rimFisso=null, fillFisso=null; const faceFill=new THREE.DirectionalLight(0xffe9c9,.75); faceFill.position.set(0,2.5,6); scene.add(faceFill);
+  const rim=new THREE.DirectionalLight(0xbfe9ff,.9); rim.position.set(-4,4,-5); scene.add(rim); let rimFisso=null, fillFisso=null; const faceFill=new THREE.DirectionalLight(0xffe9c9,.85); faceFill.position.set(0,2.5,6); scene.add(faceFill);
 
   // Materiali (colori del disegno originale)
   const M=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:.4,metalness:0},o));
@@ -306,7 +306,7 @@ let camCloseT=0;
   });
 
   // Ombra morbida a terra
-  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.0,40),new THREE.MeshBasicMaterial({color:0x2f4d6b,transparent:true,opacity:.12}));
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(1.0,40),new THREE.MeshBasicMaterial({color:0x2f4d6b,transparent:true,opacity:.08}));
   sh.rotation.x=-Math.PI/2; sh.position.y=0.005; scene.add(sh);
 
   // ---- Movimenti: libreria a pose giunto per giunto, come nel file allegato ----
@@ -1919,22 +1919,22 @@ function eduQs(topic){
   (function(){
   // ---- Grafica da 3D artist: luci a tre punti, ombre morbide, sfondo sfumato, pavimento che riceve ombra, vignettatura ----
   if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
-  renderer.toneMappingExposure=1.12;
+  renderer.toneMappingExposure=1.16;
   if(typeof key!=='undefined'&&key){
-    key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.radius=8; key.shadow.bias=-0.0004;
+    key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.radius=12; key.shadow.bias=-0.0004;
     key.shadow.camera.left=-7; key.shadow.camera.right=7; key.shadow.camera.top=7; key.shadow.camera.bottom=-7; key.shadow.camera.updateProjectionMatrix();
   }
   rimFisso=new THREE.DirectionalLight(0xbfe6ff,0.7); rimFisso.position.set(-3,4,-4); scene.add(rimFisso);
-  fillFisso=new THREE.HemisphereLight(0xffffff,0xa0c8e0,0.5); scene.add(fillFisso);
+  fillFisso=new THREE.HemisphereLight(0xffffff,0xa0c8e0,0.6); scene.add(fillFisso);
   const bgC=document.createElement('canvas'); bgC.width=4; bgC.height=256;
   const bgx=bgC.getContext('2d'); const bgg=bgx.createLinearGradient(0,0,0,256);
   bgg.addColorStop(0,'#cfeaff'); bgg.addColorStop(0.6,'#f3fbff'); bgg.addColorStop(1,'#ffffff');
   bgx.fillStyle=bgg; bgx.fillRect(0,0,4,256);
   scene.background=new THREE.CanvasTexture(bgC);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:0.12}));
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:0.08}));
   ground.rotation.x=-Math.PI/2; ground.position.y=-0.02; ground.receiveShadow=true; scene.add(ground);
   robot.traverse(o=>{ if(o.isMesh){ o.castShadow=true; } });
-  [silver,silverDark,joint,dark,visor].forEach(m=>{ if(m) m.envMapIntensity=0.85; });
+  [silver,silverDark,joint,dark,visor].forEach(m=>{ if(m) m.envMapIntensity=0.95; });
   })();
   // ---- Pavimento che cambia con la stanza: mattonelle in bagno, parquet a letto, tappeto in camera ----
   const rmCarpet=canvasTex(256,256,(x,w,h)=>{
