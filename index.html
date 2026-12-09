@@ -315,6 +315,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   let baseX=0, baseY=0, baseRZ=0, tgtX=0, tgtY=0, tgtRZ=0, bedT=0;
   let holdPose=null;
   let play=null, playing=false;
+let animalPaws=[]; // zampette anteriori degli animaletti, mosse da applyPose
   function applyPose(p){
     head.rotation.y=p.testaGira*D;
     head.rotation.x=-p.testaSuGiu*D;
@@ -1697,7 +1698,7 @@ function eduQs(topic){
   document.getElementById('charClose').addEventListener('click',()=>document.getElementById('charPanel').classList.remove('open'));
   applyChar(activeChar());
   // ---- Forme: robottino, gattino e principessa. Usano lo stesso scheletro, quindi le animazioni restano ----
-  let skinParts=[]; let animalPaws=[]; // zampette anteriori degli animaletti, mosse da applyPose
+  let skinParts=[]; // zampette anteriori degli animaletti, mosse da applyPose
   const BODY_KEEP=new Set([eyeL,eyeR,mOpen,mSmile,mSad,mO,plumb]);
   const ACC_LIST=Object.values(ACC);
   function setBody(g,vis){ g.children.forEach(c=>{ if(BODY_KEEP.has(c)||c.userData.skin) return; if(c.isMesh) c.visible=vis; else if(c.isGroup&&c!==bag&&!ACC_LIST.includes(c)) setBody(c,vis); }); }
