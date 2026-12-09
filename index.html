@@ -145,7 +145,7 @@ body.hideAll #wrap{inset:0}
 <button id="parentQuick">👨‍👩‍👧 Genitori</button>
 <button id="reset">Vista iniziale</button>
 <button id="showAllBtn" type="button">👁 Mostra tutto</button>
-<div id="camAsk"><div class="eduCard"><div class="eduHead"><b>📷 Fotocamera</b><button id="camAskClose" type="button">✕</button></div><p style="font-size:16px;line-height:1.4">La fotocamera è spenta.<br>Può accenderla solo un genitore, con un tocco.</p><button id="camAskParent" class="bigBtn" type="button">👨‍👩‍👧 Sono un genitore: attiva fotocamera</button><button id="camAskClose2" class="ghostBtn" type="button">Annulla</button><p class="eduMeta">Dopo l'attivazione la fotocamera si apre subito. Si spegne da sola dopo 2 minuti o quando chiudi la pagina.</p></div></div>
+<div id="camAsk"><div class="eduCard"><div class="eduHead"><b>📷 Fotocamera</b><button id="camAskClose" type="button">✕</button></div><p style="font-size:16px;line-height:1.4">La fotocamera è spenta.<br>Può accenderla solo un genitore, con un tocco.</p><button id="camAskParent" class="bigBtn" type="button">👨‍👩‍👧 Sono un genitore: attiva fotocamera</button><button id="camAskClose2" class="ghostBtn" type="button">Annulla</button><p class="eduMeta">Dopo l'attivazione la fotocamera si apre subito. Si spegne da sola dopo 2 minuti o quando chiudi la pagina. La fotocamera si accende solo con un tuo tocco: le foto non vengono salvate e sono descritte solo se tocchi Descrivi.</p></div></div>
 <div id="petBars"><div class="pb"><span>🍎 Fame</span><div class="pt"><i id="bFame"></i></div></div><div class="pb"><span>🎈 Gioco</span><div class="pt"><i id="bGioco"></i></div></div><div class="pb"><span>🛁 Pulizia</span><div class="pt"><i id="bPulizia"></i></div></div><div class="pb"><span>🔋 Energia</span><div class="pt"><i id="bEnergia"></i></div></div><div class="pb"><span>🚽 Bagno</span><div class="pt"><i id="bBagno"></i></div></div></div>
 <div id="petStatus"></div>
 <div id="petAct"><button id="pFeed">🍎 Mangia</button><button id="pPlay">🎈 Gioca</button><button id="pWash">🛁 Lava</button><button id="pCharge">🔋 Ricarica</button><button id="pWC">🚽 Bagno</button><button id="pDormi">😴 Dormi</button></div>
@@ -157,7 +157,7 @@ body.hideAll #wrap{inset:0}
 <div id="setup"><div class="eduCard"><div class="eduHead"><b>⚙️ Configurazione</b><button id="setupClose" type="button">✕</button></div><div id="setupBody"></div></div></div>
 <div id="vig"></div>
 <div id="istPanel"><div class="eduCard"><div class="eduHead"><b>📚 Storia a scelte</b><button id="istClose" type="button">✕</button></div><div id="istBody"></div></div></div>
-<div id="camBox"><video id="camVid" autoplay playsinline muted></video><div id="camRec">● REC</div><div class="eduBar"><button id="camSnap" type="button">📸 Foto</button><button id="camDesc" type="button">👀 Descrivi</button><button id="camOff" type="button">Spegni</button></div></div>
+<div id="camBox"><video id="camVid" autoplay playsinline muted></video><div id="camRec">● Fotocamera accesa</div><div id="camStatus" style="position:absolute;top:12px;right:12px;background:rgba(20,30,50,.75);color:#fff;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px">Fotocamera spenta</div><div class="eduBar"><button id="camSnap" type="button">📸 Foto</button><button id="camDesc" type="button">👀 Descrivi</button><button id="camOff" type="button">Spegni</button></div></div>
 <div id="accs"><button data-acc="corona">👑 Corona</button><button data-acc="fiore">🌸 Fiore</button><button data-acc="mantello">🦸 Mantello</button><button data-acc="natale">🎅 Natale</button></div>
 <div id="acts"><button data-a="letto">🛏 Letto</button><button data-a="vasca">🛁 Vasca</button><button data-a="zaino">🎒 Zaino</button><button data-a="piuma">🪶 Piuma</button></div>
 <div id="ctrl"><select id="mv" aria-label="Movimento"></select><button id="go">Fai</button><button id="rnd">A caso</button></div>
@@ -1876,7 +1876,7 @@ function eduQs(topic){
       +'<label class="eduY">Chiave IA<input id="sKey" type="password" value="'+aiKey()+'"></label>'
       +'<label class="eduY">Messaggi al giorno (modificabile)<input id="sMsgs" type="number" min="1" max="1000" value="'+msgLimit()+'"></label>'
       +'<label class="eduY"><input type="checkbox" id="sCam"'+(LS.get('robottino.cam','0')==='1'?' checked':'')+'> Fotocamera consentita (solo con il permesso dei genitori)</label>'
-      +'<label class="eduY"><input type="checkbox" id="sCamAI"'+(LS.get('robottino.camAI','0')==='1'?' checked':'')+'> Il robottino può descrivere cosa vede (invia la foto all\'IA)</label>'
+      +'<label class="eduY"><input type="checkbox" id="sCamAI"'+(LS.get('robottino.camAI','0')==='1'?' checked':'')+'> Il robottino può descrivere cosa vede (invia la foto all\'IA)</label>'+'<p class="eduMeta">Privacy fotocamera: si accende solo con un tocco, si spegne da sola dopo 2 minuti, le foto non vengono salvate e sono descritte solo se si tocca Descrivi.</p>'
       +'<label class="eduY"><input type="checkbox" id="sCalm"'+(calm?' checked':'')+'> Modalità calma: meno animazioni</label>'
       +'<label class="eduY"><input type="checkbox" id="sLite"'+(LS.get('robottino.lite','0')==='1'?' checked':'')+'> Grafica leggera (per telefoni lenti)</label>'
       +'<details class="eduY"><summary>Informativa per i genitori</summary><p>I dati restano sul dispositivo: nome, fascia, punteggi e chiave. Le frasi della chat vengono inviate al servizio IA scelto. Il robottino non mostra pubblicità. Ci sono un limite di messaggi al giorno e un filtro di parole, ma non sono una protezione garantita.</p></details>'
@@ -2069,13 +2069,13 @@ function eduQs(topic){
   document.getElementById('mIStory').addEventListener('click',openIst);
   document.getElementById('istClose').addEventListener('click',()=>{ document.getElementById('istPanel').classList.remove('open'); });
   // ---- v48: Fotocamera FACILE - tasto in alto, sblocco genitori in 1 tocco, senza cercare nei menu ----
-  let camStream=null, camTimer=null, camRequestId=0, camStarting=false, camDescribeId=0, camDescribeController=null, camDescribeBusy=false;
+  let camStream=null, camTimer=null, camRequestId=0, camStarting=false, camDescribeId=0, camDescribeController=null, camDescribeBusy=false, camPhoto=null;
   const camAllowed=()=>LS.get('robottino.cam','0')==='1';
   const camAIAllowed=()=>LS.get('robottino.camAI','0')==='1';
   function showCamAsk(){ document.getElementById('camAsk').classList.add('open'); }
   function hideCamAsk(){ document.getElementById('camAsk').classList.remove('open'); }
   function cancelCamDescribe(){ camDescribeId++; camDescribeBusy=false; if(camDescribeController){ try{ camDescribeController.abort(); }catch(e){} camDescribeController=null; } }
-  async function camStart(){
+  function camStatus(t){ const s=document.getElementById('camStatus'); if(s) s.textContent=t; } async function camStart(){
     if(!camAllowed()){ showCamAsk(); return say3('Fotocamera spenta. Tocca "Sono un genitore" per attivarla.'); }
     if(camStream||camStarting) return;
     if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)) return say3('Questo dispositivo non può usare la fotocamera.');
@@ -2090,8 +2090,8 @@ function eduQs(topic){
       const mc=document.getElementById('mCam'); if(mc) mc.classList.add('on');
       const cq=document.getElementById('camQuick'); if(cq) cq.classList.add('on');
       clearTimeout(camTimer); camTimer=setTimeout(()=>{ if(camStream===stream){ camStop(); say3('Ho spento la fotocamera.'); } },120000);
-      say3('Ti vedo! Premi Foto quando vuoi.');
-    }catch(e){ if(requestId===camRequestId){ camStream=null; camStarting=false; say3('Non posso usare la fotocamera. Controlla il permesso del browser e riprova.'); } }
+      camStatus('Fotocamera accesa'); say3('Ti vedo! Premi Foto quando vuoi.');
+    }catch(e){ if(requestId===camRequestId){ camStream=null; camStarting=false; camStatus('Fotocamera spenta'); if(e&&e.name==='NotAllowedError') say3("Permesso negato: la fotocamera resta spenta. Per permetterla, tocca il lucchetto accanto all'indirizzo del sito, consenti la fotocamera e riprova. Il resto del robottino funziona lo stesso."); else if(e&&e.name==='NotFoundError') say3('Non trovo nessuna fotocamera su questo dispositivo. Il resto del robottino funziona lo stesso.'); else say3('Non posso usare la fotocamera adesso. Il resto del robottino funziona lo stesso.'); } }
     finally{ if(requestId===camRequestId) camStarting=false; }
   }
   function camStartEasy(){
@@ -2102,7 +2102,7 @@ function eduQs(topic){
     }
     camStart();
   }
-  function camStop(){
+  function camStop(){ camPhoto=null; camStatus('Fotocamera spenta');
     cancelCamDescribe(); camRequestId++; camStarting=false;
     const stream=camStream; camStream=null;
     if(stream) stream.getTracks().forEach(t=>t.stop());
@@ -2119,24 +2119,24 @@ function eduQs(topic){
     c.getContext('2d').drawImage(v,0,0,c.width,c.height); return c;
   }
   function camSnap(){
-    if(!camStream){ camStartEasy(); return say3('Accendo la fotocamera... poi premi di nuovo Foto.'); }
+    if(camPhoto) return say3('Hai già una foto pronta. Tocca Descrivi se vuoi che te la descriva, oppure Spegni per cancellarla.'); if(!camStream){ camStartEasy(); return say3('Accendo la fotocamera... poi premi di nuovo Foto.'); }
     const c=camFrame(); if(!c) return say3('Aspetta un attimo, la fotocamera si sta accendendo.');
-    const a=document.createElement('a'); a.href=c.toDataURL('image/jpeg',0.9); a.download='robottino-foto-'+Date.now()+'.jpg'; a.click();
-    say3('Foto fatta!');
+    camPhoto=c.toDataURL('image/jpeg',0.72); camStatus('Foto pronta'); say3('Foto pronta! Tocca Descrivi se vuoi che ti dica che cosa vedo. La foto resta solo qui e non la salvo.');
+    /* Fase 5: la foto resta solo in memoria, non viene salvata. */
   }
   async function camDescribe(){
     if(!camAllowed()||!camAIAllowed()) return say3('Chiedi a un adulto di permettere al robottino di descrivere le immagini.');
     if(camDescribeBusy) return say3('Sto già guardando. Aspetta un momento.');
     const key=aiKey(); if(!key) return say3('Serve la chiave IA: chiedi a un adulto.');
     if(msgsToday()>=msgLimit()) return say3('Per oggi basta! Ci vediamo domani.');
-    const c=camFrame(); if(!c) return say3('Aspetta un attimo, la fotocamera si sta accendendo.');
-    const img=c.toDataURL('image/jpeg',0.7), requestId=++camDescribeId; camDescribeBusy=true;
+    if(!camPhoto) return say3('Prima fai una foto con il pulsante Foto, poi tocca Descrivi.');
+    const img=camPhoto; camPhoto=null; const requestId=++camDescribeId; camDescribeBusy=true;
     LS.set('robottino.msgs.'+dayKey(),String(msgsToday()+1));
     say3('Guardo bene...');
     let controller=null, timeoutId=null;
     try{
       if(typeof AbortController==='function'){ controller=new AbortController(); camDescribeController=controller; }
-      const options={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:aiCfg.model,max_tokens:150,messages:[{role:'system',content:sysPrompt()+' Descrivi quello che vedi in modo semplice e gentile. Non dire nomi e non descrivere persone nel dettaglio.'},{role:'user',content:[{type:'text',text:'Cosa vedi?'},{type:'image_url',image_url:{url:img}}]}]})};
+      const options={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:aiCfg.model,max_tokens:150,messages:[{role:'system',content:sysPrompt()+' Descrivi quello che vedi in poche frasi semplici, in italiano. Non dire nomi e non descrivere persone nel dettaglio. Se non sei sicuro di qualcosa, dillo chiaramente.'},{role:'user',content:[{type:'text',text:'Cosa vedi?'},{type:'image_url',image_url:{url:img}}]}]})};
       if(controller) options.signal=controller.signal;
       const timeout=new Promise((_,reject)=>{ timeoutId=setTimeout(()=>{ if(controller){ try{ controller.abort(); }catch(e){} } reject(new Error('camera description timed out')); },20000); });
       const r=await Promise.race([fetch(aiCfg.url+'/chat/completions',options),timeout]);
