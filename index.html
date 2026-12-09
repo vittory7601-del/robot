@@ -1821,7 +1821,7 @@ function eduQs(topic){
   }
   applySkin(LS.get('robottino.skin','robot'));
   // ---- Fasce d'età (3-6 e 6-8), parole adatte ai bambini, emozioni e azioni guidate dall'IA ----
-  let fascia=LS.get('robottino.band','6-8');
+  let rmCur=''; let roomCur='normale'; let fascia=LS.get('robottino.band','6-8');
   const PROVIDERS={
     openai:{url:'https://api.openai.com/v1',model:'gpt-4o-mini',name:'OpenAI'},
     groq:{url:'https://api.groq.com/openai/v1',model:'llama-3.1-8b-instant',name:'Groq'},
@@ -1954,7 +1954,7 @@ function eduQs(topic){
   },8,8);
   const rmFloor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({map:rmCarpet,roughness:.7,metalness:0}));
   rmFloor.rotation.x=-Math.PI/2; rmFloor.position.y=-0.04; rmFloor.receiveShadow=true; scene.add(rmFloor);
-  let rmCur=''; let roomCur='normale';
+  
   function rmUpdate(){
     const r=roomCur==='coniglietto'?'coniglietto':(wcTgt>0.5?'bagno':(act.lie?'letto':'camera'));
     if(r===rmCur) return; rmCur=r;
