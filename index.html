@@ -1479,7 +1479,7 @@ function eduQs(topic){
       mOpen.visible=true; mouthOpenS+=(open-mouthOpenS)*0.35;mOpen.scale.y=0.2+0.9*mouthOpenS;
     } else mOpen.visible=false;
     const quiet=!talking;
-    mSmile.visible=r!=='triste'&&r!=='sorpreso'; // il sorriso resta visibile anche mentre parla: mOpen si muove sopra di esso
+    mSmile.visible=quiet&&r!=='triste'&&r!=='sorpreso';
     mSad.visible=quiet&&r==='triste';
     mO.visible=quiet&&(r==='sorpreso'||r==='perplesso');
   }
