@@ -1617,7 +1617,7 @@ function eduQs(topic){
     [[32,32],[224,32],[32,224],[224,224],[128,128]].forEach(([a,b])=>{ x.beginPath(); x.arc(a,b,6,0,Math.PI*2); x.fill(); });
   },1,1);
   silver.map=panelTex; silver.needsUpdate=true;
-  silverDark.map=panelTex; silverDark.needsUpdate=true;
+  silverDark.map=panelTex; silverDark.needsUpdate=true; /* Robottino: texture morbida con ombre dolci gia calcolate, solo robottino classico */ const robotSoftTex=canvasTex(256,256,(x,w,h)=>{const g=x.createRadialGradient(w*0.5,h*0.5,8,w*0.5,h*0.5,w*0.74);g.addColorStop(0,'#fffaf0');g.addColorStop(0.5,'#f3ecdd');g.addColorStop(0.8,'#e2edf6');g.addColorStop(1,'#d2e1f0');x.fillStyle=g;x.fillRect(0,0,w,h);const hl=x.createRadialGradient(w*0.5,h*0.5,4,w*0.5,h*0.5,w*0.45);hl.addColorStop(0,'rgba(255,255,255,0.35)');hl.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=hl;x.fillRect(0,0,w,h);},1,1);
   // giunti: righe diagonali come zigrinatura
   const jointTex=canvasTex(128,128,(x,w,h)=>{
     x.fillStyle='#6b7fb0'; x.fillRect(0,0,w,h);
@@ -1816,7 +1816,7 @@ function eduQs(topic){
         P(head,sph(0.12,14,10),ball,0.5,1.5,0);
         break; }
       default:
-        applyChar(activeChar());
+        silver.map=robotSoftTex; silverDark.map=robotSoftTex; [silver,silverDark].forEach(m=>m.needsUpdate=true); applyChar(activeChar());
     }
   }
   applySkin(LS.get('robottino.skin','robot'));
