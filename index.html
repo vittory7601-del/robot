@@ -319,8 +319,8 @@ let camCloseT=0;
   let baseX=0, baseY=0, baseRZ=0, tgtX=0, tgtY=0, tgtRZ=0, bedT=0, baseZ=0, tgtZ=0;
   let holdPose=null;
   let play=null, playing=false;
-let animalPaws=[]; // zampette anteriori degli animaletti, mosse da applyPose
-  function applyPose(p){
+let animalPaws=[];let pawWobble=[0,0],pawBobY=[0,0];
+  /* Zampette animali: piccolo movimento mentre parlano e da ferme, sopra alle pose dei gesti. */function applyAnimalPaws(t,talking,scale){if(animalPaws.length!==2)return;const amp=(talking?0.08:0.045)*scale,sp=talking?3.2:1.5;for(let i=0;i<2;i++){const pw=animalPaws[i];if(!pw)return;const w=amp*Math.sin(t*sp+i*1.4),b=0.012*Math.sin(t*sp*0.9+i*1.4+0.6)*(talking?1.4:1)*scale;pw.rotation.z+=w-pawWobble[i];pawWobble[i]=w;pw.position.y+=b-pawBobY[i];pawBobY[i]=b;}}function applyPose(p){
     head.rotation.y=p.testaGira*D;
     head.rotation.x=-p.testaSuGiu*D;
     armL.rotation.z=-p.spallaSxAlza*D; armR.rotation.z=p.spallaDxAlza*D;
@@ -2281,7 +2281,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
     const k=bedT;
     wcT+=(wcTgt-wcT)*Math.min(1,dt*2);
     const px=wcT*-3.3, py=wcT*-1.3;
-    const talkingNow=performance.now()<mood.talk;
+    const talkingNow=performance.now()<mood.talk;applyAnimalPaws(t,talkingNow,1-k);
 const closeW=(talkingNow?1:0)*(1-k)*(1-wcT);
 camCloseT+=(closeW-camCloseT)*Math.min(1,dt*2.2);
 if(roomCur==='coniglietto')bunnyCamX+=(Math.max(-3.2,Math.min(3.2,robot.position.x))-bunnyCamX)*Math.min(1,dt*2);const cx=roomCur==='coniglietto'?bunnyCamX:px*(1-camCloseT*0.6);
