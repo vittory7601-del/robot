@@ -2204,7 +2204,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
   function camSnap(){
     if(camPhoto) return say3('Hai già una foto pronta. Tocca Descrivi se vuoi che te la descriva, oppure Spegni per cancellarla.'); if(!camStream){ camStartEasy(); return say3('Accendo la fotocamera... poi premi di nuovo Foto.'); }
     const c=camFrame(); if(!c) return say3('Aspetta un attimo, la fotocamera si sta accendendo.');
-    camPhoto=c.toDataURL('image/jpeg',0.72); camStatus('Foto pronta'); say3('Foto pronta! Tocca Descrivi se vuoi che ti dica che cosa vedo. La foto resta solo qui e non la salvo.');
+    camPhoto=c.toDataURL('image/jpeg',0.72); camStatus('Foto pronta'); say3('Foto pronta. Se tocchi Descrivi, invierò l'immagine al servizio IA scelto da un adulto per ottenere una descrizione. Robottino non salva la foto.');
     /* Fase 5: la foto resta solo in memoria, non viene salvata. */
   }
   async function camDescribe(){
