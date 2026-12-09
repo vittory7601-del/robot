@@ -265,6 +265,10 @@ let camCloseT=0;
   add(rounded(1.4,1.02,0.32,0.05,0.02),visor,head,0,0.0,0.5);
   const eyeL=add(rounded(0.18,0.34,0.09,0.05,0.02),cyan,head,-0.27,0.06,0.56);
   const eyeR=add(rounded(0.18,0.34,0.09,0.05,0.02),cyan,head,0.27,0.06,0.56);
+  const browMat=M({color:0x263149,roughness:.48,metalness:0});
+  const browL=add(rounded(0.24,0.055,0.025,0.035,0.01),browMat,head,-0.27,0.29,0.56),browR=add(rounded(0.24,0.055,0.025,0.035,0.01),browMat,head,0.27,0.29,0.56); browL.rotation.z=-0.18; browR.rotation.z=0.18;
+  const eyeGlintMat=new THREE.MeshBasicMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.25,toneMapped:false,depthWrite:false});
+  [eyeL,eyeR].forEach(eye=>{ const hi=new THREE.Mesh(new THREE.SphereGeometry(.032,10,8),eyeGlintMat); hi.position.set(-.035,.085,.045); eye.add(hi); hi.userData.noOutline=true; const lo=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),eyeGlintMat); lo.position.set(.035,-.075,.045); eye.add(lo); lo.userData.noOutline=true; });
   const smileCurve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.2,-0.2,0.57),new THREE.Vector3(0,-0.3,0.57),new THREE.Vector3(0.2,-0.2,0.57));
   add(new THREE.TubeGeometry(smileCurve,20,0.035,8,false),cyan,head);
   // cuffie: archetto e due coppe
@@ -1725,7 +1729,7 @@ function eduQs(topic){
   function rebuildCharacterOutline(){
     outlinePairs.forEach(p=>{ if(p.line.parent) p.line.parent.remove(p.line); }); outlinePairs=[];
     [head,torso,armL,armR,...legs].forEach(root=>root.traverse(m=>{
-      if(!m.isMesh||m.userData.outlineClone||BODY_KEEP.has(m)||m.material===visor||m.material===animalEyeBlack||m.material===cyan) return;
+      if(!m.isMesh||m.userData.outlineClone||m.userData.noOutline||BODY_KEEP.has(m)||m.material===visor||m.material===animalEyeBlack||m.material===cyan||m.material===eyeGlintMat) return;
       const line=new THREE.Mesh(m.geometry,outlineMaterial); line.position.copy(m.position); line.quaternion.copy(m.quaternion); line.scale.copy(m.scale).multiplyScalar(1.018); line.visible=m.visible; line.userData.outlineClone=true; line.renderOrder=m.renderOrder+1; line.frustumCulled=m.frustumCulled;
       m.parent.add(line); outlinePairs.push({source:m,line});
     }));
@@ -1740,6 +1744,7 @@ function eduQs(topic){
   }
   const skinMat=c=>M({color:c,roughness:.5,metalness:0});
   function applySkin(kind){
+    browMat.color.set(kind==='gattino'?0x75452f:(kind==='orsetto'?0x56392c:(kind==='coniglietto'?0x896a72:0x263149)));
     skinParts.forEach(p=>p.parent.remove(p.m)); skinParts=[]; animalPaws=[];
     head.scale.set(1,1,1); torso.scale.set(1,1,1);
     setBody(head,true); setBody(torso,true); legs.forEach(l=>setBody(l,true));
