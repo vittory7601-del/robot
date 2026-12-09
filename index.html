@@ -751,7 +751,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     if(/mostra tutto|mostra i tasti|mostra i pulsanti|mostra comandi/.test(_s)){ showAllUI(); return say3('Ecco di nuovo tutti i pulsanti.'); }
     if(/attiva fotocamera|accendi fotocamera|apri fotocamera/.test(_s)){ camStartEasy(); return; }
     if(nameFrom(raw)) return;
-    if(/come mi chiamo/.test(norm(raw))) return say3(robName?'Ti chiami '+robName+'!':"Non me l'hai ancora detto!");
+    if(/come mi chiamo/.test(norm(raw))) return say3((memConvOn&&robName)?'Ti chiami '+robName+'!':"Non me l'hai ancora detto!");
     if(/sei (bravo|brava|bello|bella|simpatico|simpatica|forte|carino|carina)/.test(norm(raw))) return compliment();
     if(istVoice(raw)) return;
     if(!/\b(come|cosa|che cos\w*|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta|perche)\b/.test(norm(raw))&&/\bguarda\b|\baccendi la fotocamera\b/.test(norm(raw))) return camStart();
@@ -797,7 +797,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     if(!duplicate){ lastVoiceTranscript=clean; lastVoiceTranscriptAt=now; }
     return duplicate;
   }
-  let rec=null, listening=false, wantListen=false, contMode=(()=>{ try{ return localStorage.getItem('robottino.cont')==='1'; }catch(e){ return false; } })(), contRestartTimer=null;
+  let rec=null, listening=false, wantListen=false, /* Fase 3: memoria sul dispositivo */memConvOn=(()=>{ try{ return localStorage.getItem('robottino.mem.conv')!=='0'; }catch(e){ return true; } })(), memSetOn=(()=>{ try{ return localStorage.getItem('robottino.mem.settings')!=='0'; }catch(e){ return true; } })(), contMode=(()=>{ try{ return memSetOn&&localStorage.getItem('robottino.cont')==='1'; }catch(e){ return false; } })(), contRestartTimer=null;
   function updateMicUI(){
     if(speechPause){
       micBtn.classList.add('on'); micBtn.textContent='🔊 Tocca per interrompere';
@@ -1100,7 +1100,7 @@ function eduQs(topic){
   function eduStart(topic){
     let qs=eduQs(topic);
     if(topic==='Sfida'){ const pool=[]; EDU_TOPICS.slice(0,10).forEach(tp=>eduQs(tp).forEach(q=>pool.push(Object.assign({},q,{topic:tp})))); qs=eduShuffle(pool).slice(0,10); }
-    eduState={topic,qs,i:0,stars:0,locked:false}; if(rememberTopic) LS.set('robottino.topic',topic); else LS.del('robottino.topic'); eduRender();
+    eduState={topic,qs,i:0,stars:0,locked:false}; if(rememberTopic&&memConvOn) LS.set('robottino.topic',topic); else LS.del('robottino.topic'); eduRender();
     say3('Facciamo un gioco su '+topic+'! Pronto?');
   }
   function eduRender(){
@@ -1146,7 +1146,7 @@ function eduQs(topic){
   // ---- Memoria, saluto, carezze, complimenti, premi, storie della nanna, pannello genitori ----
   const LS={get:(k,d='')=>{ try{ const v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }, del:k=>{ try{ localStorage.removeItem(k); }catch(e){} }};
   let robName=LS.get('robottino.name','');
-  let ttsOn=LS.get('robottino.tts','1')==='1';
+  let ttsOn=memSetOn?LS.get('robottino.tts','1')==='1':true;
   let aiCfg={url:LS.get('robottino.url','https://api.openai.com/v1'),model:LS.get('robottino.model','gpt-4o-mini')};
   let badges=JSON.parse(LS.get('robottino.badges','[]'));
   let counts=JSON.parse(LS.get('robottino.counts','{"sleep":0,"wash":0,"pat":0}'));
@@ -1162,16 +1162,16 @@ function eduQs(topic){
   ];
   function checkBadges(){ BADGES.forEach(b=>{ if(!badges.includes(b.id)&&b.test()){ badges.push(b.id); LS.set('robottino.badges',JSON.stringify(badges)); say3('Premio: '+b.label+'!'); } }); }
   // Saluto: ricorda il nome e da quanto non ci vediamo
-  const lastVisit=+LS.get('robottino.last','0'); LS.set('robottino.last',String(Date.now()));
+  const lastVisit=+LS.get('robottino.last','0'); if(memConvOn)LS.set('robottino.last',String(Date.now()));
   (function(){
-    const nm=robName?' '+robName:'', away=Date.now()-lastVisit;
-    const t=!lastVisit?'Ciao'+nm+'! Sono Robottino, piacere di conoscerti!':away>86400e3?'Ciao'+nm+'! Che bello rivederti, mi sei mancato!':'Ciao'+nm+'! Bentornato!';
+    const nm=(memConvOn&&robName)?' '+robName:'', away=Date.now()-(memConvOn?lastVisit:0);
+    const t=!(memConvOn&&lastVisit)?['Ciao'+nm+'! Sono Robottino, piacere di conoscerti!','Ciao'+nm+'! Sono Robottino, che bello vederti!'][Math.floor(Math.random()*2)]:away>86400e3?['Ciao'+nm+'! Che bello rivederti!','Ciao'+nm+'! Mi sei mancato, bentornato!'][Math.floor(Math.random()*2)]:['Ciao'+nm+'! Bentornato!','Ciao'+nm+'! Che piacere rivederti!'][Math.floor(Math.random()*2)];
     setTimeout(()=>longSay(t),900);
   })();
   function nameFrom(raw){
     const m=raw.match(/mi chiamo\s+([\p{L}]+)/iu); if(!m) return false;
-    robName=m[1].charAt(0).toUpperCase()+m[1].slice(1).toLowerCase(); LS.set('robottino.name',robName);
-    say3('Piacere '+robName+'! Me lo ricordo.'); return true;
+    robName=m[1].charAt(0).toUpperCase()+m[1].slice(1).toLowerCase(); if(memConvOn)LS.set('robottino.name',robName);
+    say3('Piacere '+robName+'! '+(memConvOn?'Me lo ricordo.':'La memoria è disattivata, quindi non lo salvo.')); return true;
   }
   function compliment(){ const L=['Grazie! Sei gentile!','Che bello sentirlo!','Anche tu sei fantastico!','Evviva, mi hai fatto felice!']; const r=L[Math.floor(Math.random()*L.length)]; reactTo(r); say3(r); }
   // Carezze: un tocco sulla testa
@@ -1347,8 +1347,8 @@ function eduQs(topic){
       +'<label class="eduY"><input type="checkbox" id="pChatMemory"'+(chatMemoryOn?' checked':'')+'> Ricorda le ultime dieci battute su questo dispositivo</label>'
       +'<p class="eduMeta">È facoltativo. Disattivandolo, la chat salvata viene cancellata.</p>'
       +'<label class="eduY"><input type="checkbox" id="pRememberTopic"'+(rememberTopic?' checked':'')+'> Ricorda l’ultimo argomento di gioco</label>'
-      +'<p class="eduMeta">Se lo disattivi, Robottino cancella l’argomento salvato e non lo ripropone al prossimo saluto.</p>'
-      +'<label class="eduY">Nome<input id="pName" maxlength="24" value="'+escAttr(robName)+'"></label>'
+      +'<p class="eduMeta">Se lo disattivi, Robottino cancella l’argomento salvato e non lo ripropone al prossimo saluto.</p>'+'<div class="eduH">Memoria e personalità</div>'+'<p class="eduMeta">Robottino ricorda solo su questo dispositivo, mai fuori. Dati non sensibili: nome, ultimo argomento e preferenze (voce, ascolto continuo).</p>'+'<p id="memSummary">Nome: '+(memConvOn&&robName?escAttr(robName):'non ricordato')+' · Ultimo argomento: '+((memConvOn&&LS.get('robottino.topic',''))?escAttr(LS.get('robottino.topic','')):'—')+' · Chat salvate: '+(memConvOn&&chatMemoryOn?'sì':'no')+'</p>'+'<label class="eduY"><input type="checkbox" id="pMemConv"'+(memConvOn?' checked':'')+'> Ricorda la conversazione (nome e ultimo argomento)</label>'+'<label class="eduY"><input type="checkbox" id="pMemSet"'+(memSetOn?' checked':'')+'> Ricorda le impostazioni (voce, ascolto continuo)</label>'+'<p class="eduMeta">Spegnere una memoria ferma il salvataggio e l\'uso dei dati già salvati di quella memoria, senza toccare l\'altra. Con la memoria conversazione spenta, nome e argomento vengono anche cancellati dal dispositivo.</p>'+'<div class="eduBar"><button id="pMemClearConv" type="button">Dimentica conversazione</button><button id="pMemClearSet" type="button">Dimentica impostazioni</button><button id="pMemClearAll" type="button">Dimentica tutto</button></div>'
+      +'<label class="eduY">Nome<input id="pName" maxlength="24" value="'+escAttr(memConvOn?robName:'')+'"></label>'
       +'<label class="eduY">Servizio IA<select id="pProv"><option value="https://api.openai.com/v1|gpt-4o-mini">OpenAI</option><option value="https://api.groq.com/openai/v1|llama-3.1-8b-instant">Groq</option><option value="https://generativelanguage.googleapis.com/v1beta/openai|gemini-3.5-flash-lite">Gemini</option><option value="custom">Altro</option></select></label>'
       +'<label class="eduY">Indirizzo IA<input id="pUrl" value="'+escAttr(aiCfg.url)+'"></label>'
       +'<label class="eduY">Modello IA<input id="pModel" value="'+escAttr(aiCfg.model)+'"></label>'
@@ -1359,23 +1359,23 @@ function eduQs(topic){
       +'<div id="pPinBox" style="display:none;margin-top:10px"><label class="eduY">Nuovo codice (4 cifre)<input id="pPinNew" type="tel" inputmode="numeric" maxlength="4" placeholder="••••"></label><button id="pPinSave" type="button">Salva nuovo codice</button></div>';
     document.getElementById('pProv').addEventListener('change',e=>{ if(e.target.value==='custom') return; const [u,m]=e.target.value.split('|'); document.getElementById('pUrl').value=u; document.getElementById('pModel').value=m; });
     document.getElementById('pSave').addEventListener('click',()=>{
-      const hadTts=ttsOn; ttsOn=document.getElementById('pTts').checked; LS.set('robottino.tts',ttsOn?'1':'0');
+      const hadTts=ttsOn; ttsOn=document.getElementById('pTts').checked; if(memSetOn)LS.set('robottino.tts',ttsOn?'1':'0');
       if(hadTts&&!ttsOn) stopRobottinoSpeech();
-      robName=document.getElementById('pName').value.trim().slice(0,24); LS.set('robottino.name',robName);
+      robName=document.getElementById('pName').value.trim().slice(0,24); if(memConvOn)LS.set('robottino.name',robName);
       const memoryWant=document.getElementById('pChatMemory').checked;
       if(memoryWant!==chatMemoryOn){ chatMemoryOn=memoryWant; LS.set('robottino.chatMemory',chatMemoryOn?'1':'0'); if(chatMemoryOn) saveChatMemory(); else resetChat(); }
       const topicMemoryWant=document.getElementById('pRememberTopic').checked;
-      if(topicMemoryWant!==rememberTopic){ rememberTopic=topicMemoryWant; LS.set('robottino.rememberTopic',rememberTopic?'1':'0'); if(!rememberTopic) LS.del('robottino.topic'); }
+      if(topicMemoryWant!==rememberTopic){ rememberTopic=topicMemoryWant; LS.set('robottino.rememberTopic',rememberTopic?'1':'0'); if(!rememberTopic) LS.del('robottino.topic'); } const memConvWant=document.getElementById('pMemConv').checked; if(memConvWant!==memConvOn){ memConvOn=memConvWant; LS.set('robottino.mem.conv',memConvOn?'1':'0'); if(memConvOn){ robName=LS.get('robottino.name',''); loadChatMemory(); } else { LS.del('robottino.name'); LS.del('robottino.topic'); LS.del('robottino.last'); robName=''; resetChat(); } } const memSetWant=document.getElementById('pMemSet').checked; if(memSetWant!==memSetOn){ memSetOn=memSetWant; LS.set('robottino.mem.settings',memSetOn?'1':'0'); }
       aiCfg.url=document.getElementById('pUrl').value.trim()||aiCfg.url; aiCfg.model=document.getElementById('pModel').value.trim()||aiCfg.model;
       LS.set('robottino.url',aiCfg.url); LS.set('robottino.model',aiCfg.model); LS.set('robottino.key',document.getElementById('pKey').value.trim());
       LS.set('robottino.cam', document.getElementById('pCam').checked?'1':'0');
       LS.set('robottino.camAI', document.getElementById('pCamAI').checked?'1':'0');
       if(!document.getElementById('pCamAI').checked) cancelCamDescribe();
       if(!document.getElementById('pCam').checked){ try{ camStop(); }catch(e){} }
-      if(typeof setContMode==='function'){ const want=document.getElementById('pCont').checked; if(want!==contMode) setContMode(want); }
+      if(typeof setContMode==='function'){ const want=document.getElementById('pCont').checked; if(want!==contMode) setContMode(want);if(!memSetOn)LS.del('robottino.cont'); }
       say3('Impostazioni salvate.');
     });
-    document.getElementById('pChatClear').addEventListener('click',()=>{
+    document.getElementById('pMemClearConv').addEventListener('click',()=>{if(!confirm('Cancellare la memoria della conversazione (nome, ultimo argomento e chat)? Le impostazioni restano.'))return;LS.del('robottino.name');LS.del('robottino.topic');LS.del('robottino.last');robName='';resetChat();parRender();say3('Ho dimenticato la conversazione.');});document.getElementById('pMemClearSet').addEventListener('click',()=>{if(!confirm('Cancellare la memoria delle impostazioni (voce e ascolto continuo)? La conversazione resta.'))return;LS.del('robottino.tts');LS.del('robottino.cont');parRender();say3('Impostazioni dimenticate.');});document.getElementById('pMemClearAll').addEventListener('click',()=>{if(!confirm('Cancellare TUTTA la memoria (conversazione e impostazioni)?'))return;LS.del('robottino.name');LS.del('robottino.topic');LS.del('robottino.last');LS.del('robottino.tts');LS.del('robottino.cont');robName='';resetChat();parRender();say3('Ho dimenticato tutto.');});document.getElementById('pChatClear').addEventListener('click',()=>{
       if(!confirm('Dimenticare le ultime dieci battute della chat?')) return;
       resetChat(); say3('Ho dimenticato la conversazione.');
     });
@@ -1823,7 +1823,7 @@ function eduQs(topic){
   }
   function loadChatMemory(){
     let history=[];
-    if(chatMemoryOn){
+    if(chatMemoryOn&&memConvOn){
       try{
         const saved=JSON.parse(localStorage.getItem(CHAT_MEMORY_KEY)||'[]');
         if(Array.isArray(saved)) history=saved.filter(m=>m&&(['user','assistant'].includes(m.role))&&typeof m.content==='string'&&m.content.trim()).slice(-10).map(m=>({role:m.role,content:safeText(m.content.slice(0,2000))}));
@@ -1834,7 +1834,7 @@ function eduQs(topic){
   }
   function saveChatMemory(){
     try{
-      if(!chatMemoryOn){ localStorage.removeItem(CHAT_MEMORY_KEY); return; }
+      if(!chatMemoryOn||!memConvOn){ localStorage.removeItem(CHAT_MEMORY_KEY); return; }
       const history=chatHist.slice(1).filter(m=>m&&(['user','assistant'].includes(m.role))&&typeof m.content==='string').slice(-10).map(m=>({role:m.role,content:safeText(m.content.slice(0,2000))}));
       localStorage.setItem(CHAT_MEMORY_KEY,JSON.stringify(history));
     }catch(e){}
@@ -1987,8 +1987,8 @@ function eduQs(topic){
   function topicInc(t){ const o=JSON.parse(LS.get('robottino.topics','{}')); o[t]=(o[t]||0)+1; LS.set('robottino.topics',JSON.stringify(o)); checkBadges(); }
   EDU_TOPICS.forEach(t=>BADGES.push({id:'tp_'+t,label:'Esperto di '+t,test:()=>(JSON.parse(LS.get('robottino.topics','{}'))[t]||0)>=5}));
   let rememberTopic=LS.get('robottino.rememberTopic','1')==='1';
-  const lastTopic=rememberTopic?LS.get('robottino.topic',''):'';
-  if(lastTopic&&lastVisit) setTimeout(()=>{ const topic=rememberTopic?LS.get('robottino.topic',''):''; if(topic) longSay('Ciao! L\'ultima volta abbiamo giocato con '+topic+'. Vuoi continuare?'); },6000);
+  const lastTopic=(rememberTopic&&memConvOn)?LS.get('robottino.topic',''):'';
+  if(memConvOn&&lastTopic&&lastVisit) setTimeout(()=>{ const topic=(rememberTopic&&memConvOn)?LS.get('robottino.topic',''):''; if(topic) longSay(['Ciao! L\'ultima volta abbiamo giocato con '+topic+'. Vuoi continuare?','Ciao! Ti va di riprendere '+topic+' da dove eravamo rimasti?'][Math.floor(Math.random()*2)]); },6000);
   // Grafica leggera per telefoni lenti
   if(LS.get('robottino.lite','0')==='1'){ renderer.setPixelRatio(1); renderer.shadowMap.enabled=false; }
   // Informativa e opzioni nella schermata di configurazione
