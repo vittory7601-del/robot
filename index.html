@@ -323,14 +323,14 @@ let camCloseT=0;
   let baseX=0, baseY=0, baseRZ=0, tgtX=0, tgtY=0, tgtRZ=0, bedT=0, baseZ=0, tgtZ=0;
   let holdPose=null;
   let play=null, playing=false;
-let animalPaws=[];let pawWobble=[0,0],pawBobY=[0,0];
+let animalPaws=[],animalArms=[];let pawWobble=[0,0],pawBobY=[0,0];
   /* Zampette animali: piccolo movimento mentre parlano e da ferme, sopra alle pose dei gesti. */function applyAnimalPaws(t,talking,scale){if(animalPaws.length!==2)return;const amp=(talking?0.08:0.045)*scale,sp=talking?3.2:1.5;for(let i=0;i<2;i++){const pw=animalPaws[i];if(!pw)return;const w=amp*Math.sin(t*sp+i*1.4),b=0.012*Math.sin(t*sp*0.9+i*1.4+0.6)*(talking?1.4:1)*scale;pw.rotation.z+=w-pawWobble[i];pawWobble[i]=w;pw.position.y+=b-pawBobY[i];pawBobY[i]=b;}}function applyPose(p){
     head.rotation.y=p.testaGira*D;
     head.rotation.x=-p.testaSuGiu*D;
     armL.rotation.z=-p.spallaSxAlza*D; armR.rotation.z=p.spallaDxAlza*D;
     armL.rotation.x=-p.spallaSxAvanti*D; armR.rotation.x=-p.spallaDxAvanti*D;
     elbows[0].rotation.x=-p.gomitoSx*D; elbows[1].rotation.x=-p.gomitoDx*D;
-    wrists[0].rotation.z=p.polsoSx*D; wrists[1].rotation.z=-p.polsoDx*D; if(animalPaws.length===2){for(let i=0;i<2;i++){const pw=animalPaws[i],side=i===0?-1:1,alza=i===0?p.spallaSxAlza:p.spallaDxAlza,avanti=i===0?p.spallaSxAvanti:p.spallaDxAvanti,polso=i===0?p.polsoSx:p.polsoDx;pw.position.y=-0.53+alza*0.005+avanti*0.001;pw.position.x=0.98*side+side*alza*0.001;pw.position.z=0.47+avanti*0.002;pw.rotation.z=side*(alza*0.005+polso*0.01);pw.rotation.x=-avanti*0.005;}}
+    wrists[0].rotation.z=p.polsoSx*D; wrists[1].rotation.z=-p.polsoDx*D; if(animalPaws.length===2){for(let i=0;i<2;i++){const pw=animalPaws[i],side=i===0?-1:1,alza=i===0?p.spallaSxAlza:p.spallaDxAlza,avanti=i===0?p.spallaSxAvanti:p.spallaDxAvanti,polso=i===0?p.polsoSx:p.polsoDx;pw.rotation.z=side*(alza*0.005+polso*0.01);pw.rotation.x=-avanti*0.005;if(animalArms.length===2){const am=animalArms[i];am.rotation.z=side*alza*0.008;am.rotation.x=-avanti*0.006;}}}
     legs[0].rotation.x=-p.ancaSx*D; legs[1].rotation.x=-p.ancaDx*D;
     knees[0].rotation.x=p.ginocchioSx*D; knees[1].rotation.x=p.ginocchioDx*D;
     ankles[0].rotation.x=-p.cavigliaSx*D; ankles[1].rotation.x=-p.cavigliaDx*D;
@@ -1745,7 +1745,7 @@ function eduQs(topic){
   const skinMat=c=>M({color:c,roughness:.5,metalness:0});
   function applySkin(kind){
     browMat.color.set(kind==='gattino'?0x75452f:(kind==='orsetto'?0x56392c:(kind==='coniglietto'?0x896a72:0x263149)));
-    skinParts.forEach(p=>p.parent.remove(p.m)); skinParts=[]; animalPaws=[];
+    skinParts.forEach(p=>p.parent.remove(p.m)); skinParts=[]; animalPaws=[]; animalArms=[];
     head.scale.set(1,1,1); torso.scale.set(1,1,1);
     setBody(head,true); setBody(torso,true); legs.forEach(l=>setBody(l,true));
     // reset: il corpo torna quello del robottino (pannelli e giunti), poi ogni forma aggiunge le sue parti
@@ -1754,7 +1754,7 @@ function eduQs(topic){
     const P=addPart; const F=c=>{const m=skinMat(c); if(kind==='gattino'){m.map=furTexGatto;}else if(kind==='orsetto'){m.map=furTexOrso;}else if(kind==='coniglietto'){m.map=furTexConiglio;} if(m.map){m.needsUpdate=true;} return m;};
     const pal=(b,a,j)=>{ silver.color.set(b); silverDark.color.set(a); dark.color.set(j); joint.color.set(j); };
     const noMaps=()=>{ silver.map=null; silverDark.map=null; joint.map=null; [silver,silverDark,joint].forEach(m=>m.needsUpdate=true); };
-    const sph=(r,w,h)=>new THREE.SphereGeometry(r,w||16,h||12); /* Animaletti: corpo tondo e morbido a uovo, senza niente del robot visibile. */ function animalBody(eggMat){ setTorsoOnly(false); setBody(armL,false); setBody(armR,false); legs.forEach(l=>setBody(l,false)); plumb.visible=false; head.children.forEach(c=>{ if(c.isMesh&&c.material===visor) c.visible=false; }); const body=P(torso,sph(0.9,28,22),eggMat,0,-0.25,0); body.scale.set(1,1.35,0.85); const limbMat=eggMat.clone(); limbMat.color.multiplyScalar(0.96); animalPaws=[]; [-1,1].forEach(side=>{ const shoulder=P(torso,sph(0.22,16,12),limbMat,side*0.68,-0.08,0.56); shoulder.userData.noOutline=true; const upper=P(torso,new THREE.CapsuleGeometry(0.16,0.42,8,12),limbMat,side*0.82,-0.32,0.52); upper.rotation.z=-side*0.32; upper.userData.noOutline=true; const pw=P(torso,sph(0.16,16,12),limbMat,side*0.98,-0.53,0.47); pw.scale.set(0.95,1.05,0.9); pw.userData.noOutline=true; animalPaws.push(pw); }); [-0.38,0.38].forEach(x=>{ const ft=P(torso,sph(0.26,16,12),eggMat,x,-1.28,0.35); ft.scale.set(1.05,0.55,1.35); }); }
+    const sph=(r,w,h)=>new THREE.SphereGeometry(r,w||16,h||12); /* Animaletti: corpo tondo e morbido a uovo, senza niente del robot visibile. */ function animalBody(eggMat){ setTorsoOnly(false); setBody(armL,false); setBody(armR,false); legs.forEach(l=>setBody(l,false)); plumb.visible=false; head.children.forEach(c=>{ if(c.isMesh&&c.material===visor) c.visible=false; }); const body=P(torso,sph(0.9,28,22),eggMat,0,-0.25,0); body.scale.set(1,1.35,0.85); const limbMat=eggMat.clone(); limbMat.color.multiplyScalar(0.96); const pawMat=eggMat.clone(); pawMat.color.set(0xfff6e6); animalPaws=[]; animalArms=[]; [-1,1].forEach(side=>{ const arm=new THREE.Group(); arm.position.set(side*0.72,-0.08,0.52); torso.add(arm); skinParts.push({parent:torso,m:arm}); const shoulder=P(arm,sph(0.24,16,12),limbMat,0,0,0); shoulder.userData.noOutline=true; const upper=P(arm,new THREE.CapsuleGeometry(0.19,0.34,8,12),limbMat,side*0.15,-0.30,0.02); upper.rotation.z=-side*0.30; upper.userData.noOutline=true; const pw=P(arm,sph(0.21,16,12),pawMat,side*0.30,-0.62,0); pw.scale.set(0.95,1.1,0.9); pw.userData.noOutline=true; animalPaws.push(pw); animalArms.push(arm); }); [-0.38,0.38].forEach(x=>{ const ft=P(torso,sph(0.26,16,12),eggMat,x,-1.28,0.35); ft.scale.set(1.05,0.55,1.35); }); }
     switch(kind){
       case 'gattino': {
         noMaps(); pal(0xffc78a,0xffa35c,0xffa35c); animalBody(F(0xffc78a)); head.scale.set(1.12,1.1,1.08); torso.scale.set(1.02,1.05,1);
