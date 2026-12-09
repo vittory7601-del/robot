@@ -280,8 +280,8 @@ let camCloseT=0;
   // Braccia articolate: spalla, gomito e polso; si piegano dove devono
   const elbows=[], wrists=[];
   function arm(sd){
-    const pivot=new THREE.Group(); pivot.position.set(sd*1.05,0.22,0); torso.add(pivot);
-    add(new THREE.SphereGeometry(0.19,20,16),joint,pivot,0,0,0);
+    const pivot=new THREE.Group(); pivot.position.set(sd*0.88,0.22,0); torso.add(pivot);
+    add(new THREE.SphereGeometry(0.24,20,16),joint,pivot,0,0,0);
     add(new THREE.CapsuleGeometry(0.1,0.3,8,16),silver,pivot,0,-0.2,0);
     const elbow=new THREE.Group(); elbow.position.set(0,-0.4,0); pivot.add(elbow); elbows.push(elbow);
     add(new THREE.SphereGeometry(0.15,18,14),joint,elbow,0,0,0);
