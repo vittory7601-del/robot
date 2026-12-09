@@ -2016,7 +2016,7 @@ h+='<button data-room="normale" type="button">🤖 Stanza normale</button>';
 Object.keys(ROOMS).forEach(function(id){ h+='<button data-room="'+id+'" type="button">🐰 '+ROOMS[id].name+'</button>'; });
 h+='</div>';
 if(roomCur!=='normale'&&ROOMS[roomCur]){
-h+='<div class="eduH" style="margin-top:12px">'+ROOMS[roomCur].name+'</div><p>'+ROOMS[roomCur].dialoghi[0]+'</p><p class="eduMeta">Gioco: '+ROOMS[roomCur].gioco+'.</p><p class="eduMeta">Mobili in arrivo: '+ROOMS[roomCur].mobili.join(', ')+'.</p>';
+h+='<div class="eduH" style="margin-top:12px">'+ROOMS[roomCur].name+'</div><p>'+ROOMS[roomCur].dialoghi[0]+'</p><p class="eduMeta">Gioco: '+ROOMS[roomCur].gioco+'.</p><p class="eduMeta">Mobili presenti: '+ROOMS[roomCur].mobili.join(', ')+'.</p>';
 }
 box.innerHTML=h;
 box.querySelectorAll('[data-room]').forEach(function(b){
