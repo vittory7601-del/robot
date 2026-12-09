@@ -165,7 +165,7 @@ body.hideAll #wrap{inset:0}
 <div id="acts"><button data-a="letto">🛏 Letto</button><button data-a="vasca">🛁 Vasca</button><button data-a="zaino">🎒 Zaino</button><button data-a="piuma">🪶 Piuma</button></div>
 <div id="ctrl"><select id="mv" aria-label="Movimento"></select><button id="go">Fai</button><button id="rnd">A caso</button></div>
 <div id="cap"></div>
-<div id="hint">Trascina con il dito per girare il robottino</div>
+<div id="hint">Tocca il pavimento per farlo camminare · Trascina per girarlo</div>
 <script>
 console.warn( 'Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation' );
 /**
@@ -2002,41 +2002,53 @@ function eduQs(topic){
   });
   
   function rmUpdate(){
-    const r=roomCur==='coniglietto'?'coniglietto':(wcTgt>0.5?'bagno':(act.lie?'letto':'camera'));
+    const r=ROOMS[roomCur]?roomCur:(wcTgt>0.5?'bagno':(act.lie?'letto':'camera'));
     if(r===rmCur) return; rmCur=r;
-    rmFloor.material.map=r==='bagno'?rmTile:(r==='letto'?rmWood:(r==='coniglietto'?rmBunny:rmCarpet));
+    rmFloor.material.map=r==='bagno'?rmTile:(r==='letto'?rmWood:(r==='coniglietto'?rmBunny:(roomFloors[r]||rmCarpet)));
     rmFloor.material.needsUpdate=true;
   }
   // ---- Passo 1: stanza del coniglietto (solo dati + pavimento/luci/colori; i mobili arrivano al Passo 2) ----
 const rmBunny=canvasTex(256,256,(x,w,h)=>{
-x.fillStyle='#f0568f'; x.fillRect(0,0,w,h);
-x.fillStyle='rgba(255,255,255,0.55)';
+x.fillStyle='#f0568f'; x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,0.55)';
 for(let i=0;i<24;i++){ x.beginPath(); x.arc((i*67)%w,(i*101)%h,7,0,Math.PI*2); x.fill(); }
-x.fillStyle='rgba(190,30,110,0.55)';
-for(let i=0;i<12;i++){ x.beginPath(); x.arc((i*131+40)%w,(i*57+30)%h,4,0,Math.PI*2); x.fill(); }
+x.fillStyle='rgba(190,30,110,0.55)';for(let i=0;i<12;i++){ x.beginPath(); x.arc((i*131+40)%w,(i*57+30)%h,4,0,Math.PI*2); x.fill(); }
 },4,4);
+const roomFloors={spazio:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#22294f';x.fillRect(0,0,w,h);x.fillStyle='#56608b';for(let i=0;i<18;i++)x.fillRect(0,i*16,w,2);x.fillStyle='#d5eaff';for(let i=0;i<80;i++){x.beginPath();x.arc((i*47)%w,(i*83)%h,1.5,0,Math.PI*2);x.fill();}},6,6),mare:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#47b7c5';x.fillRect(0,0,w,h);x.strokeStyle='rgba(224,255,255,.55)';x.lineWidth=4;for(let y=12;y<h;y+=32){x.beginPath();for(let px=0;px<=w;px+=16)x.lineTo(px,y+Math.sin(px/22+y)*4);x.stroke();}},6,6),foresta:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#6d9d68';x.fillRect(0,0,w,h);for(let i=0;i<55;i++){x.fillStyle=i%2?'rgba(203,225,145,.45)':'rgba(46,102,62,.35)';x.beginPath();x.arc((i*43)%w,(i*67)%h,4+(i%4)*2,0,Math.PI*2);x.fill();}},6,6)};
+const roomBgs={};function roomBackground(id){if(!roomBgs[id]){const colors=ROOMS[id].pareti,c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,colors[0]);g.addColorStop(.7,colors[1]);g.addColorStop(1,'#fff8ed');x.fillStyle=g;x.fillRect(0,0,4,256);roomBgs[id]=new THREE.CanvasTexture(c);}return roomBgs[id];}
 const ROOMS={
 coniglietto:{
-name:'Stanza del coniglietto',
-pareti:['#ffb3cf','#ffd9a0'],
-pavimento:'#f0568f',
+name:'Stanza del coniglietto',icon:'🐰',pareti:['#ffb3cf','#ffd9a0'],pavimento:'#f0568f',accent:'#ff9ec4',
 luce:{key:0xffb066,keyI:1.9,rim:0xff9ec4,rimI:0.95,hemi:0xffe2b0,hemiTerra:0xd94f7e,hemiI:1.5},
 mobili:['casetta','cuscini','tavolino basso','fiori','carote decorative'],
-dialoghi:['Ciao! Sono felice che tu sia venuto a trovarmi!','Vuoi aiutarmi a trovare le carotine nascoste?','Guarda come so saltare!','Oggi ho voglia di raccontarti una storia!','Che bello vederti! Ho raccolto un fiore per te!','Hop hop! Facciamo un bel salto insieme?','Sono timido, ma con te sono felice!'],
-gioco:'cerca le carotine'
+dialoghi:['Ciao! Sono felice che tu sia venuto a trovarmi!','Vuoi aiutarmi a trovare le carotine nascoste?','Guarda come so saltare!','Oggi ho voglia di raccontarti una storia!','Che bello vederti! Ho raccolto un fiore per te!','Hop hop! Facciamo un bel salto insieme?','Sono timido, ma con te sono felice!'],gioco:'cerca le carotine'
+},
+spazio:{
+name:'Stanza dello spazio',icon:'🚀',pareti:['#26315f','#62528f'],pavimento:'#252b55',accent:'#9bd8ff',
+luce:{key:0x9bd8ff,keyI:1.45,rim:0xbba7ff,rimI:1.15,hemi:0xd8dcff,hemiTerra:0x30264f,hemiI:1.15},
+mobili:['razzo colorato','pianeti','stelle luminose'],dialoghi:['Benvenuto nella mia base spaziale!','Facciamo un viaggio tra le stelle?','Guarda quel pianeta luminoso!','Pronto per una passeggiata sulla Luna?'],gioco:'esplora i pianeti'
+},
+mare:{
+name:'Stanza del mare',icon:'🐠',pareti:['#83d9e8','#b9eff0'],pavimento:'#55bfc9',accent:'#e2fbff',
+luce:{key:0x9deaff,keyI:1.55,rim:0x7be4f3,rimI:1.05,hemi:0xd7fbff,hemiTerra:0x287a91,hemiI:1.2},
+mobili:['coralli','conchiglie','pesci colorati'],dialoghi:['Che bello il mare! Nuotiamo con la fantasia?','Hai visto il pesciolino arancione?','Ascolta il suono delle onde!','Andiamo a cercare una conchiglia?'],gioco:'cerca le conchiglie'
+},
+foresta:{
+name:'Stanza della foresta',icon:'🌳',pareti:['#a9d8a1','#d9edb8'],pavimento:'#79ae76',accent:'#d8f09a',
+luce:{key:0xffe0a1,keyI:1.45,rim:0xb7eaa0,rimI:0.85,hemi:0xf4ffda,hemiTerra:0x4c7951,hemiI:1.2},
+mobili:['alberi','funghi giganti','fiori'],dialoghi:['Benvenuto nella foresta incantata!','Senti gli uccellini?','Facciamo una passeggiata tra gli alberi!','Che fungo colorato, sembra una casetta!'],gioco:'trova il fiore magico'
 }
 };
 const ROOM_LUCI_NORMALI={key:0xffe3b8,keyI:1.15,rim:0xbfe9ff,rimI:0.9,hemi:0xfff3df,hemiTerra:0xe8cfae,hemiI:0.95};
 let roomLightBase=ROOM_LUCI_NORMALI,roomLightAuto=LS.get('robottino.roomLightAuto','1')==='1',roomLightScale=Math.max(.5,Math.min(1.5,parseFloat(LS.get('robottino.roomLightScale','1'))||1)),roomLightHour=-1;
 function applyRoomLighting(force){
   const hour=new Date().getHours(); if(!force&&hour===roomLightHour)return; roomLightHour=hour;
-  const timeScale=roomLightAuto?(hour>=8&&hour<18?1.12:(hour>=6&&hour<20?.98:.78)):1,level=roomLightScale*timeScale,L=roomLightBase,factor=roomCur==='coniglietto';
+  const timeScale=roomLightAuto?(hour>=8&&hour<18?1.12:(hour>=6&&hour<20?.98:.78)):1,level=roomLightScale*timeScale,L=roomLightBase,theme=ROOMS[roomCur],factor=!!theme;
   key.color.set(L.key); key.intensity=L.keyI*level; rim.color.set(L.rim); rim.intensity=L.rimI*level;
   hemi.color.set(L.hemi); hemi.groundColor.set(L.hemiTerra); hemi.intensity=L.hemiI*level; faceFill.intensity=.85*level;
-  if(rimFisso){rimFisso.color.set(factor?0xffb3c8:0xbfe6ff);rimFisso.intensity=(factor?.25:.7)*level;}
-  if(fillFisso){fillFisso.color.set(factor?0xffe3c2:0xffffff);fillFisso.groundColor.set(factor?0xe58aa8:0xa0c8e0);fillFisso.intensity=(factor?.22:.5)*level;}
-  roomWallMat.color.set(factor?0xf6c8d7:0xf2e5d4); roomFrameMat.color.set(factor?0xf4a7bf:0xe8c9a0);
-  const night=roomLightAuto&&(hour>=20||hour<6); roomGlassMat.color.set(night?0x526581:0x9bdcff); roomGlassMat.emissive.set(night?0x263552:0x25445e); roomGlassMat.emissiveIntensity=night?.35:.1;
+  if(rimFisso){rimFisso.color.set(theme?theme.accent:0xbfe6ff);rimFisso.intensity=(factor?.35:.7)*level;}
+  if(fillFisso){fillFisso.color.set(theme?theme.pareti[1]:0xffffff);fillFisso.groundColor.set(theme?theme.pareti[0]:0xa0c8e0);fillFisso.intensity=(factor?.35:.5)*level;}
+  roomWallMat.color.set(theme?theme.pareti[0]:0xf2e5d4); roomFrameMat.color.set(theme?theme.pareti[1]:0xe8c9a0);
+  const night=roomLightAuto&&(hour>=20||hour<6); roomGlassMat.color.set(night?0x526581:(theme?theme.accent:0x9bdcff)); roomGlassMat.emissive.set(night?0x263552:(theme?theme.accent:0x25445e)); roomGlassMat.emissiveIntensity=night?.35:.1;
 }
 let roomBgNormale=scene.background;
 const roomBgConiglietto=(function(){
@@ -2053,13 +2065,19 @@ return new THREE.CanvasTexture(c);
   function costruisciFiore(x,z,cPetali){ const g=mobiliStanza; add(new THREE.CylinderGeometry(0.3,0.22,0.35,16),M({color:0xf2a0b5,roughness:.6,metalness:0}),g,x,0.17,z); add(new THREE.CylinderGeometry(0.035,0.035,0.55,8),M({color:0x7cc47f,roughness:.6,metalness:0}),g,x,0.6,z); add(new THREE.SphereGeometry(0.12,14,10),M({color:0xffd84d,roughness:.5,metalness:0}),g,x,0.92,z); for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; add(new THREE.SphereGeometry(0.1,12,10),M({color:cPetali,roughness:.6,metalness:0}),g,x+Math.cos(a)*0.2,0.92,z+Math.sin(a)*0.2); } }
   function costruisciCarota(x,y,z,rot){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=rot; mobiliStanza.add(g); const corpo=add(new THREE.ConeGeometry(0.13,0.55,12),M({color:0xff8c42,roughness:.6,metalness:0}),g,0,0,0); corpo.rotation.z=Math.PI/2; [[0.3,0.08],[0.32,0],[0.3,-0.08]].forEach(function(p){ add(new THREE.SphereGeometry(0.07,10,8),M({color:0x7cc47f,roughness:.6,metalness:0}),g,p[0],p[1],0); }); }
   function costruisciMobiliConiglietto(){ costruisciCasetta(); costruisciCuscini(); costruisciTavolino(); costruisciFiore(-1.1,-3.2,0xff8fb1); costruisciFiore(1.1,-3.2,0xffffff); costruisciCarota(1.9,0.13,-1.2,0.6); costruisciCarota(-1.9,0.13,-1.3,-0.9); costruisciCarota(2.3,0.6,-0.15,1.2); }
-  function aggiornaMobiliStanza(id){ while(mobiliStanza.children.length){ mobiliStanza.remove(mobiliStanza.children[0]); } if(id==='coniglietto'){ costruisciMobiliConiglietto(); mobiliStanza.visible=true; } else { mobiliStanza.visible=false; } }
+  function costruisciMobiliExtra(id){
+const addS=(geo,color,x,y,z,sx=1,sy=1,sz=1)=>{const o=add(geo,M({color,roughness:.72,metalness:0}),mobiliStanza,x,y,z);o.scale.set(sx,sy,sz);return o;};
+if(id==='spazio'){const rocket=addS(new THREE.CylinderGeometry(.42,.58,1.5,16),0xeaf4ff,-2.5,.9,-3.3);const nose=addS(new THREE.ConeGeometry(.42,.75,16),0xff8a72,-2.5,2.0,-3.3);const fin1=addS(new THREE.BoxGeometry(.18,.65,.18),0x6ab8ff,-2.9,.45,-3.3,1,1,1);fin1.rotation.z=-.45;const fin2=fin1.clone();fin2.position.x=-2.1;fin2.rotation.z=.45;mobiliStanza.add(fin2);[[-.5,2.8,-3],[2.5,3,-4],[.8,1.5,-4.5]].forEach((p,i)=>addS(new THREE.SphereGeometry(.45+i*.08,20,14),[0x76c7ff,0xd3a8ff,0xffd166][i],p[0],p[1],p[2],1,1,1));}
+if(id==='mare'){for(let i=0;i<4;i++){const x=-3.3+i*2.15;addS(new THREE.CylinderGeometry(.12,.25,1.4+(i%2)*.6,10),[0xff8c84,0xffc36e,0xb98dff,0xff9eb4][i],x,.7,-3.6);addS(new THREE.SphereGeometry(.24,14,10),0xffd88a,x,.35,-2.8,.9,.55,.65);}[-1.2,1.7].forEach((x,i)=>{const fish=addS(new THREE.SphereGeometry(.42,16,12),i?0xffc66d:0xff8f72,x,1.8+i*.55,-2.3,1.35,.8,.65);const tail=addS(new THREE.ConeGeometry(.25,.5,3),0xffe09a,x-.6,1.8+i*.55,-2.3);tail.rotation.z=-Math.PI/2;});}
+if(id==='foresta'){[-3.1,-.8,2.8].forEach((x,i)=>{addS(new THREE.CylinderGeometry(.18,.28,1.8,10),0x80563c,x,.9,-3.7);addS(new THREE.SphereGeometry(1.0,16,12),i===1?0x8bcf78:0x75b86d,x,2.0,-3.7,1.2,1,.95);});[-2,1.8].forEach((x,i)=>{addS(new THREE.CylinderGeometry(.28,.28,.45,12),0xf4f0e2,x,.22,-2.1);addS(new THREE.SphereGeometry(.42,16,12),i?0xff8b9b:0xf4c55e,x,.53,-2.1,1,.6,1);});}
+}
+function aggiornaMobiliStanza(id){ while(mobiliStanza.children.length){ mobiliStanza.remove(mobiliStanza.children[0]); } if(id==='coniglietto') costruisciMobiliConiglietto(); else if(ROOMS[id]) costruisciMobiliExtra(id); mobiliStanza.visible=!!ROOMS[id]; }
   function applicaStanza(id){aggiornaMobiliStanza(id);
 const r=ROOMS[id]||null;
 roomCur=r?id:'normale';
 try{ localStorage.setItem('robottino.room',roomCur); }catch(e){}
-const L=r?r.luce:ROOM_LUCI_NORMALI; roomLightBase=L; applyRoomLighting(true); camExtraZ=roomCur==='coniglietto'?4:0; cam.fov=roomCur==='coniglietto'?44:32; resize();
-scene.background=r?roomBgConiglietto:roomBgNormale;
+const L=r?r.luce:ROOM_LUCI_NORMALI; roomLightBase=L; applyRoomLighting(true); camExtraZ=r?4:0; cam.fov=r?44:32; resize();
+scene.background=r?roomBackground(id):roomBgNormale;
 rmUpdate();
 roomRender();
 }
@@ -2067,7 +2085,7 @@ let ultimoSaluto=-1;function salutoStanza(id){const d=ROOMS[id].dialoghi;if(!d||
 const box=document.getElementById('roomBody'); if(!box) return;
 let h='<div class="eduH">Scegli una stanza</div><div class="eduTopics">';
 h+='<button data-room="normale" type="button">🤖 Stanza normale</button>';
-Object.keys(ROOMS).forEach(function(id){ h+='<button data-room="'+id+'" type="button">🐰 '+ROOMS[id].name+'</button>'; });
+Object.keys(ROOMS).forEach(function(id){ h+='<button data-room="'+id+'" type="button">'+ROOMS[id].icon+' '+ROOMS[id].name+'</button>'; });
 h+='</div>';
 h+='<div class="eduH" style="margin-top:12px">Luce della stanza</div><label class="eduY"><input id="roomLightAuto" type="checkbox"'+(roomLightAuto?' checked':'')+'> Regola secondo l\'ora del giorno</label><label class="eduY">Intensità <input id="roomLightScale" type="range" min="0.5" max="1.5" step="0.05" value="'+roomLightScale+'"></label><p class="eduMeta">La luce cambia con l\'ora locale; puoi regolarne l\'intensità.</p>';
 if(roomCur!=='normale'&&ROOMS[roomCur]){
@@ -2312,7 +2330,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
   showAllUI();
   const clock=new THREE.Clock();
   let T=0;
-  /* PASSO 4: movimento libero e tocchi nella stanza del coniglietto. Vale solo se roomCur e coniglietto; fuori dalla stanza non cambia niente. */let bunnyCamX=0,bunnyWalk=null,bunnyTap=null;const BUNNY_RECT={x0:-4.0,x1:4.0,z0:-3.3,z1:0.3};const BUNNY_OST=[{x:-2.4,z:-2.8,r:1.2},{x:2.3,z:-0.15,r:0.9},{x:2.2,z:-2.55,r:0.95},{x:-1.1,z:-3.2,r:0.45},{x:1.1,z:-3.2,r:0.45},{x:1.9,z:-1.2,r:0.35},{x:-1.9,z:-1.3,r:0.35}];const BUNNY_CAROTE=[{x:1.9,z:-1.2},{x:-1.9,z:-1.3},{x:2.3,z:-0.15}];const BUNNY_FIORI=[{x:-1.1,z:-3.2},{x:1.1,z:-3.2}];const bunnyPiano=new THREE.Plane(new THREE.Vector3(0,1,0),0);const bunnyRay=new THREE.Raycaster();function bunnySaluta(id){const s=salutoStanza(id);say3(s);if(id==='coniglietto'&&s==='Guarda come so saltare!')setTimeout(function(){startMove('salto_coniglietto');},700);}function bunnyLimiti(p){p.x=Math.max(BUNNY_RECT.x0,Math.min(BUNNY_RECT.x1,p.x));p.z=Math.max(BUNNY_RECT.z0,Math.min(BUNNY_RECT.z1,p.z));for(const o of BUNNY_OST){const dx=p.x-o.x,dz=p.z-o.z,d=Math.sqrt(dx*dx+dz*dz);if(d<o.r){if(d>0.001){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r;}else{p.z=o.z+o.r;}}}return p;}function bunnyVaiA(x,z,dopo){if(roomCur!=='coniglietto')return;const p={x:Math.max(BUNNY_RECT.x0,Math.min(BUNNY_RECT.x1,x)),z:Math.max(BUNNY_RECT.z0,Math.min(BUNNY_RECT.z1,z))};bunnyWalk={tx:p.x,tz:p.z,dopo:dopo||null};}function bunnyAggiorna(dt){if(!bunnyWalk)return;if(roomCur!=='coniglietto'){bunnyWalk=null;return;}const dx=bunnyWalk.tx-baseX,dz=bunnyWalk.tz-baseZ,dist=Math.sqrt(dx*dx+dz*dz);if(dist<0.06){baseX=bunnyWalk.tx;baseZ=bunnyWalk.tz;tgtX=baseX;tgtZ=baseZ;const f=bunnyWalk.dopo;bunnyWalk=null;if(f)f();return;}const passo=Math.min(dist,1.0*dt);const q=bunnyLimiti({x:baseX+dx/dist*passo,z:baseZ+dz/dist*passo});const mosso=Math.sqrt((q.x-baseX)*(q.x-baseX)+(q.z-baseZ)*(q.z-baseZ));baseX=q.x;baseZ=q.z;tgtX=baseX;tgtZ=baseZ;if(mosso<passo*0.25){const f2=bunnyWalk.dopo;bunnyWalk=null;if(f2)f2();return;}const ang=Math.atan2(dx,dz);let dd=ang-rotY;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;rotY+=dd*Math.min(1,dt*6);}function bunnyPuntoTocco(e){const r=cv.getBoundingClientRect();const nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1;bunnyRay.setFromCamera(new THREE.Vector2(nx,ny),cam);const p=new THREE.Vector3();if(!bunnyRay.ray.intersectPlane(bunnyPiano,p))return null;return p;}function bunnyVicino(p,lista){for(const q of lista){const dx=p.x-q.x,dz=p.z-q.z;if(dx*dx+dz*dz<0.36)return q;}return null;}function bunnyTocca(e){if(roomCur!=='coniglietto')return;const p=bunnyPuntoTocco(e);if(!p)return;if(Math.sqrt((p.x-baseX)*(p.x-baseX)+(p.z-baseZ)*(p.z-baseZ))<0.5)return;const car=bunnyVicino(p,BUNNY_CAROTE);if(car){bunnyVaiA(car.x,car.z,function(){say3('Mmm, che buona questa carotina!');startMove('salto_coniglietto');});return;}const fio=bunnyVicino(p,BUNNY_FIORI);if(fio){bunnyVaiA(fio.x,fio.z,function(){say3('Che profumo, questo fiore è bellissimo!');startMove('saluto_inchino');});return;}bunnyVaiA(p.x,p.z,null);}cv.addEventListener('pointerdown',function(e){bunnyTap={x:e.clientX,y:e.clientY,t:performance.now()};});cv.addEventListener('pointerup',function(e){if(!bunnyTap)return;const dx=e.clientX-bunnyTap.x,dy=e.clientY-bunnyTap.y,ok=Math.sqrt(dx*dx+dy*dy)<10&&performance.now()-bunnyTap.t<400;bunnyTap=null;if(ok)bunnyTocca(e);});function loop(){
+  /* Movimento libero: tocca il pavimento per far camminare il personaggio in ogni stanza. */let bunnyCamX=0,bunnyWalk=null,bunnyTap=null,walkT=0;const BUNNY_RECT={x0:-4.0,x1:4.0,z0:-3.3,z1:0.3};const BUNNY_OST=[{x:-2.4,z:-2.8,r:1.2},{x:2.3,z:-0.15,r:0.9},{x:2.2,z:-2.55,r:0.95},{x:-1.1,z:-3.2,r:0.45},{x:1.1,z:-3.2,r:0.45},{x:1.9,z:-1.2,r:0.35},{x:-1.9,z:-1.3,r:0.35}];const BUNNY_CAROTE=[{x:1.9,z:-1.2},{x:-1.9,z:-1.3},{x:2.3,z:-0.15}];const BUNNY_FIORI=[{x:-1.1,z:-3.2},{x:1.1,z:-3.2}];const bunnyPiano=new THREE.Plane(new THREE.Vector3(0,1,0),0);const bunnyRay=new THREE.Raycaster();function bunnySaluta(id){const s=salutoStanza(id);say3(s);if(id==='coniglietto'&&s==='Guarda come so saltare!')setTimeout(function(){startMove('salto_coniglietto');},700);}function bunnyLimiti(p){p.x=Math.max(BUNNY_RECT.x0,Math.min(BUNNY_RECT.x1,p.x));p.z=Math.max(BUNNY_RECT.z0,Math.min(BUNNY_RECT.z1,p.z));for(const o of (roomCur==='coniglietto'?BUNNY_OST:[])){const dx=p.x-o.x,dz=p.z-o.z,d=Math.sqrt(dx*dx+dz*dz);if(d<o.r){if(d>0.001){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r;}else{p.z=o.z+o.r;}}}return p;}function bunnyVaiA(x,z,dopo){const p={x:Math.max(BUNNY_RECT.x0,Math.min(BUNNY_RECT.x1,x)),z:Math.max(BUNNY_RECT.z0,Math.min(BUNNY_RECT.z1,z))};bunnyWalk={tx:p.x,tz:p.z,dopo:dopo||null};}function bunnyAggiorna(dt){if(!bunnyWalk)return;const dx=bunnyWalk.tx-baseX,dz=bunnyWalk.tz-baseZ,dist=Math.sqrt(dx*dx+dz*dz);if(dist<0.06){baseX=bunnyWalk.tx;baseZ=bunnyWalk.tz;tgtX=baseX;tgtZ=baseZ;legs.forEach(v=>v.rotation.x=0);knees.forEach(v=>v.rotation.x=0);armL.rotation.x=0;armR.rotation.x=0;const f=bunnyWalk.dopo;bunnyWalk=null;if(f)f();return;}const passo=Math.min(dist,1.0*dt);const q=bunnyLimiti({x:baseX+dx/dist*passo,z:baseZ+dz/dist*passo});const mosso=Math.sqrt((q.x-baseX)*(q.x-baseX)+(q.z-baseZ)*(q.z-baseZ));baseX=q.x;baseZ=q.z;tgtX=baseX;tgtZ=baseZ;walkT+=dt*10;const gait=Math.sin(walkT)*.42;legs[0].rotation.x=gait;legs[1].rotation.x=-gait;knees[0].rotation.x=Math.max(0,-gait)*.55;knees[1].rotation.x=Math.max(0,gait)*.55;armL.rotation.x=-gait*.55;armR.rotation.x=gait*.55;if(mosso<passo*0.25){const f2=bunnyWalk.dopo;bunnyWalk=null;if(f2)f2();return;}const ang=Math.atan2(dx,dz);let dd=ang-rotY;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;rotY+=dd*Math.min(1,dt*6);}function bunnyPuntoTocco(e){const r=cv.getBoundingClientRect();const nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1;bunnyRay.setFromCamera(new THREE.Vector2(nx,ny),cam);const p=new THREE.Vector3();if(!bunnyRay.ray.intersectPlane(bunnyPiano,p))return null;return p;}function bunnyVicino(p,lista){for(const q of lista){const dx=p.x-q.x,dz=p.z-q.z;if(dx*dx+dz*dz<0.36)return q;}return null;}function bunnyTocca(e){const p=bunnyPuntoTocco(e);if(!p)return;if(Math.sqrt((p.x-baseX)*(p.x-baseX)+(p.z-baseZ)*(p.z-baseZ))<0.5)return;const car=roomCur==='coniglietto'?bunnyVicino(p,BUNNY_CAROTE):null;if(car){bunnyVaiA(car.x,car.z,function(){say3('Mmm, che buona questa carotina!');startMove('salto_coniglietto');});return;}const fio=roomCur==='coniglietto'?bunnyVicino(p,BUNNY_FIORI):null;if(fio){bunnyVaiA(fio.x,fio.z,function(){say3('Che profumo, questo fiore è bellissimo!');startMove('saluto_inchino');});return;}bunnyVaiA(p.x,p.z,null);}cv.addEventListener('pointerdown',function(e){bunnyTap={x:e.clientX,y:e.clientY,t:performance.now()};});cv.addEventListener('pointerup',function(e){if(!bunnyTap)return;const dx=e.clientX-bunnyTap.x,dy=e.clientY-bunnyTap.y,ok=Math.sqrt(dx*dx+dy*dy)<10&&performance.now()-bunnyTap.t<400;bunnyTap=null;if(ok)bunnyTocca(e);});function loop(){
     const dt=Math.min(0.05,clock.getDelta()); T+=dt; const t=T;
     if(!drag){ vel*=0.92; rotY+=vel; }
     robot.rotation.y=rotY;
@@ -2340,7 +2358,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
     const talkingNow=performance.now()<mood.talk;applyAnimalPaws(t,talkingNow,1-k);
 const closeW=(talkingNow?1:0)*(1-k)*(1-wcT);
 camCloseT+=(closeW-camCloseT)*Math.min(1,dt*2.2);
-if(roomCur==='coniglietto')bunnyCamX+=(Math.max(-3.2,Math.min(3.2,robot.position.x))-bunnyCamX)*Math.min(1,dt*2);const cx=roomCur==='coniglietto'?bunnyCamX:px*(1-camCloseT*0.6);
+if(roomCur!=='normale'||bunnyWalk)bunnyCamX+=(Math.max(-3.2,Math.min(3.2,robot.position.x))-bunnyCamX)*Math.min(1,dt*2);const cx=(roomCur!=='normale'||bunnyWalk)?bunnyCamX:px*(1-camCloseT*0.6);
 const cy=1.9+k*0.5+py, cz=camZ+k*1.2;
 cam.position.set(cx,cy+(2.25-cy)*camCloseT,cz+(6.8-cz)*camCloseT);
     const ly=1.75-k*0.5+py-wcT*0.2;
