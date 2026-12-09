@@ -1663,7 +1663,7 @@ function eduQs(topic){
     persona=PERSONAS[c.persona]||PERSONAS.allegro;
   }
   function activeChar(){ const id=LS.get('robottino.char','classico'); return allChars().find(c=>c.id===id)||PRESETS[0]; }
-  function useChar(c){ LS.set('robottino.char',c.id); applyChar(c); if(c.skin){ LS.set('robottino.skin',c.skin); applySkin(c.skin); } say3('Ciao, sono '+c.name+'!'); }
+  function useChar(c){ LS.set('robottino.char',c.id); applyChar(c); if(c.skin){ LS.set('robottino.skin',c.skin); applySkin(c.skin); } else if(c.id==='classico'){ LS.set('robottino.skin','robot'); applySkin('robot'); } say3('Ciao, sono '+c.name+'!'); }
   function charFromForm(id){
     const v=k=>numOf(document.getElementById('c_'+k).value);
     return {id,name:document.getElementById('cName').value.trim()||'Il mio robottino',body:v('body'),accent:v('accent'),joint:v('joint'),visor:v('visor'),light:v('light'),scarf:v('scarf'),persona:document.getElementById('cPers').value};
@@ -1819,7 +1819,7 @@ function eduQs(topic){
         silver.map=robotSoftTex; silverDark.map=robotSoftTex; [silver,silverDark].forEach(m=>m.needsUpdate=true); applyChar(activeChar());
     }
   }
-  applySkin(LS.get('robottino.skin','robot'));
+  const initialChar=activeChar(), initialSkin=initialChar.skin||(initialChar.id==='classico'?'robot':LS.get('robottino.skin','robot')); if(initialChar.preset) LS.set('robottino.skin',initialSkin); applySkin(initialSkin);
   // ---- Fasce d'età (3-6 e 6-8), parole adatte ai bambini, emozioni e azioni guidate dall'IA ----
   let rmCur=''; let roomCur='normale'; let fascia=LS.get('robottino.band','6-8');
   const PROVIDERS={
