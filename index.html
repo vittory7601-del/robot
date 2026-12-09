@@ -1372,7 +1372,8 @@ function eduQs(topic){
       LS.set('robottino.camAI', document.getElementById('pCamAI').checked?'1':'0');
       if(!document.getElementById('pCamAI').checked) cancelCamDescribe();
       if(!document.getElementById('pCam').checked){ try{ camStop(); }catch(e){} }
-      if(typeof setContMode==='function'){ const want=document.getElementById('pCont').checked; if(want!==contMode) setContMode(want);if(!memSetOn)LS.del('robottino.cont'); }
+      if(typeof setContMode==='function'){ const want=document.getElementById('pCont').checked; if(want!==contMode) setContMode(want); }
+      if(!memSetOn){ LS.del('robottino.tts'); LS.del('robottino.cont'); }
       say3('Impostazioni salvate.');
     });
     document.getElementById('pMemClearConv').addEventListener('click',()=>{if(!confirm('Cancellare la memoria della conversazione (nome, ultimo argomento e chat)? Le impostazioni restano.'))return;LS.del('robottino.name');LS.del('robottino.topic');LS.del('robottino.last');robName='';resetChat();parRender();say3('Ho dimenticato la conversazione.');});document.getElementById('pMemClearSet').addEventListener('click',()=>{if(!confirm('Cancellare la memoria delle impostazioni (voce e ascolto continuo)? La conversazione resta.'))return;LS.del('robottino.tts');LS.del('robottino.cont');parRender();say3('Impostazioni dimenticate.');});document.getElementById('pMemClearAll').addEventListener('click',()=>{if(!confirm('Cancellare TUTTA la memoria (conversazione e impostazioni)?'))return;LS.del('robottino.name');LS.del('robottino.topic');LS.del('robottino.last');LS.del('robottino.tts');LS.del('robottino.cont');robName='';resetChat();parRender();say3('Ho dimenticato tutto.');});document.getElementById('pChatClear').addEventListener('click',()=>{
@@ -1457,9 +1458,9 @@ function eduQs(topic){
     if(talking){ head.rotation.x+=Math.sin(t*5)*0.035; armR.rotation.z+=0.12+Math.sin(t*3)*0.07; armL.rotation.z-=0.06+Math.sin(t*2.6)*0.05; cyan.emissiveIntensity=1.2+0.9*Math.abs(Math.sin(t*10)); }
     if(r==='contento'){ head.rotation.x-=0.06+Math.sin(t*6)*0.03; plumb.material.emissiveIntensity=1.8; }
     else if(r==='triste'){ head.rotation.x+=0.18; plumb.material.emissiveIntensity=0.4; }
-    else if(r==='sorpreso'){ head.rotation.x-=0.18; plumb.material.emissiveIntensity=2.2; } else if(r==='perplesso'){ head.rotation.z+=0.16; head.rotation.x-=0.05; plumb.material.emissiveIntensity=1.4; }
+    else if(r==='sorpreso'){ head.rotation.x-=0.18; plumb.material.emissiveIntensity=2.2; } else if(r==='perplesso'){ head.rotation.x-=0.05; plumb.material.emissiveIntensity=1.4; }
     else if(mood.think){ head.rotation.x+=0.12; plumb.material.emissiveIntensity=1.2+Math.abs(Math.sin(t*4)); }
-    else if(mood.listen){ head.rotation.x-=0.1+Math.sin(t*2.2)*0.02; head.rotation.z+=0.08; plumb.material.emissiveIntensity=1.6; if(!talking) cyan.emissiveIntensity=2.2; }
+    else if(mood.listen){ head.rotation.x-=0.1+Math.sin(t*2.2)*0.02; plumb.material.emissiveIntensity=1.6; if(!talking) cyan.emissiveIntensity=2.2; }
     else if(!talking) plumb.material.emissiveIntensity=0.8;
   }
   // ---- Bocca: si muove a ogni parola e cambia con l'espressione (sorriso, tristezza, stupore) ----
@@ -2204,7 +2205,7 @@ function eduQs(topic){
     water.position.y=0.2+Math.sin(t*2)*0.03;
     water.visible=act.bath||tubT>-2.5;
     if(act.feather){ laugh=Math.max(0,laugh-dt*0.035); }
-    torso.position.x=laugh*Math.sin(t*45)*0.04; head.rotation.z=laugh*Math.sin(t*38)*0.12;
+    torso.position.x=laugh*Math.sin(t*45)*0.04; const moodHeadTilt=!calm?((mood.react&&performance.now()<mood.react.until&&mood.react.k==='perplesso')?0.16:(mood.listen?0.08:0)):0; head.rotation.z=laugh*Math.sin(t*38)*0.12+moodHeadTilt;
     if(laugh>0.15 && t-lastSay>1.8){ lastSay=t; say3(laugh>0.8?'Ahahahah, non ce la faccio più, ancora!':laugh>0.5?'Ahahah, mi fai il solletico!':'Hihihi, dai!'); }
     renderer.render(scene,cam);
     requestAnimationFrame(loop);
