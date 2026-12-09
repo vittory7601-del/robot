@@ -1644,9 +1644,9 @@ function eduQs(topic){
   // ---- Personaggi: cambia aspetto e carattere mantenendo tutte le animazioni ----
   const PRESETS=[
     {id:'classico',name:'Robottino',body:0xdff3ff,accent:0x7ec8ff,joint:0x6b7fb0,visor:0x1b2a4a,light:0x4fe3ff,scarf:0xff7aa2,persona:'allegro',preset:true},
-    {id:'rosa',name:'Robottino rosa',body:0xffe3ef,accent:0xff9ccd,joint:0xb35a86,visor:0x3a1f35,light:0xffc2e0,scarf:0xffffff,persona:'dolce',preset:true},
-    {id:'verde',name:'Robottino verde',body:0xe2ffe8,accent:0x7de3a0,joint:0x3f8f5f,visor:0x12301e,light:0x9dffb5,scarf:0xffd166,persona:'coraggioso',preset:true},
-    {id:'oro',name:'Robottino oro',body:0xfff3c4,accent:0xffd84d,joint:0x9a7b2f,visor:0x2a2008,light:0xffe27a,scarf:0xe0522a,persona:'pigro',preset:true},
+    
+    
+    
     {id:'gattino',name:'Gattino',body:0xffc78a,accent:0xffa35c,joint:0xffa35c,visor:0x3a2417,light:0x4fe3ff,scarf:0xff7aa2,persona:'dolce',skin:'gattino',preset:true},
   {id:'orsetto',name:'Orsetto',body:0xb7825a,accent:0x9a6640,joint:0x7a4e2e,visor:0x2e1c10,light:0xffd84d,scarf:0xff7aa2,persona:'dolce',skin:'orsetto',preset:true},
   {id:'coniglietto',name:'Coniglietto',body:0xffffff,accent:0xffe1ea,joint:0xf0d0dd,visor:0x5a3a46,light:0xff9ccd,scarf:0xff7aa2,persona:'allegro',skin:'coniglietto',preset:true}
@@ -1677,8 +1677,8 @@ function eduQs(topic){
     h+='<label class="eduY">Nome<input id="cName" value="'+v.name+'"></label>';
     [['body','Corpo'],['accent','Dettagli'],['joint','Giunti'],['visor','Visore'],['light','Luci e occhi'],['scarf','Sciarpa']].forEach(([k,l])=>{ h+='<label class="eduY">'+l+' <input type="color" id="c_'+k+'" value="'+hexOf(v[k])+'"></label>'; });
     h+='<label class="eduY">Carattere<select id="cPers">'+Object.keys(PERSONAS).map(k=>'<option value="'+k+'"'+(k===v.persona?' selected':'')+'>'+k+'</option>').join('')+'</select></label>';
-    const skinNow=LS.get('robottino.skin','robot');
-    h+='<label class="eduY">Forma<select id="cSkin">'+[['robot','Robottino'],['gattino','Gattino'],['principessa','Principessa'],['orsetto','Orsetto'],['coniglietto','Coniglietto'],['unicorno','Unicorno'],['dinosauro','Dinosauro'],['leoncino','Leoncino'],['cagnolino','Cagnolino'],['pulcino','Pulcino'],['dolcetto','Dolcetto'],['blu','Robottino blu']].map(([k,l])=>'<option value="'+k+'"'+(k===skinNow?' selected':'')+'>'+l+'</option>').join('')+'</select></label>';
+    const skinNow=LS.get('robottino.skin','robot');const skinOpts=[['principessa','Principessa'],['unicorno','Unicorno'],['dinosauro','Dinosauro'],['leoncino','Leoncino'],['cagnolino','Cagnolino'],['pulcino','Pulcino'],['dolcetto','Dolcetto'],['blu','Robottino blu']];if(!skinOpts.some(([k])=>k===skinNow))skinOpts.unshift([skinNow,{robot:'Robottino',gattino:'Gattino',orsetto:'Orsetto',coniglietto:'Coniglietto',rosa:'Robottino rosa',verde:'Robottino verde',oro:'Robottino oro'}[skinNow]||skinNow]);
+    h+='<label class="eduY">Forma<select id="cSkin">'+skinOpts.map(([k,l])=>'<option value="'+k+'"'+(k===skinNow?' selected':'')+'>'+l+'</option>').join('')+'</select></label>';
     h+='<div class="eduBar"><button id="cSave" type="button">Salva</button>'+(ed?'<button id="cDel" type="button">Elimina</button>':'')+'<button id="cNew" type="button">Nuovo</button></div>';
     box.innerHTML=h;
     box.querySelectorAll('[data-use]').forEach(b=>b.addEventListener('click',()=>{ useChar(allChars().find(c=>c.id===b.dataset.use)); charRender(); }));
