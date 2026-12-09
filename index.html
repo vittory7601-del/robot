@@ -764,7 +764,7 @@ let animalPaws=[]; // zampette anteriori degli animaletti, mosse da applyPose
     if(/cosa vedi|descrivi/.test(norm(raw))) return camDescribe();
     if(eduVoice(raw)) return;
     const s=norm(raw), cur=activeExclusive();
-    if(quizI>=0) return quizAnswer(s);
+    if(quizI>=0) return quizAnswer(s);if(caroteI>=0){if(caroteRisposta(s)) return;}
     // Le domande informative non devono attivare azioni solo perché
     // contengono parole come "palla", "bagno" o "storia".
     if(/^(cosa|come|quando|dove|chi|quanto|quanta|dimmi|spiegami|puoi|mi dici|mi spieghi|cosa fa|cosa e|cos'e|che cos'e|come si|come fai|dimmi cosa|mi dici cosa|puoi dirmi)$/.test(s)){mood.react={k:'perplesso',until:performance.now()+2200};return say3(nextConfirmPhrase());}const infoQuestion=/\b(come|cosa|che cos\w*|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta|perche)\b/.test(s)||/^(mi dici|mi spieghi|sai dirmi|puoi dirmi|puoi spiegarmi)\b/.test(s);
@@ -782,7 +782,7 @@ let animalPaws=[]; // zampette anteriori degli animaletti, mosse da applyPose
     if(/mangia|mela|fame/.test(s)) return petFeed();
     if(/ricarica|energia/.test(s)) return petCharge();
     if(/lava|doccia/.test(s)) return petWash();
-    if(/gioca|palla|gioco/.test(s)) return petPlay();
+    if(/carotin/.test(s)) return caroteInizia();if(/gioca|palla|gioco/.test(s)) return petPlay();
     if(/zaino/.test(s)){ bag.visible=true; refreshButtons(); return say3('Ecco lo zaino, andiamo a scuola!'); }
     for(const k of Object.keys(ACC_WORDS)){ if(ACC_WORDS[k].test(s)){ setAcc(k,true); return say3('Ecco, mi metto la '+k+'!'); } }
     const m=LIB.find(x=>s.includes(norm(x.label)));
@@ -1040,7 +1040,7 @@ let animalPaws=[]; // zampette anteriori degli animaletti, mosse da applyPose
     else say3('Quasi! Riprova.');
     return true;
   }
-  // Suoni ambientali (rumore morbido generato dal dispositivo)
+  /* Passo 3: gioco "cerca le carotine" nella stanza del coniglietto. Riusa lo schema del quiz: stato, avvio e risposta. Le 3 carote sono quelle decorative del Passo 2. */const CAROTE_GIOCO=[{posti:['tavolino','tavolo'],indizio:'È sopra il tavolino! Guarda bene sul tavolino basso!'},{posti:['cuscino','cuscini'],indizio:'È vicina ai cuscini! Guarda tra i cuscini morbidi!'},{posti:['casetta','casa'],indizio:'È vicino alla casetta! Guarda vicino alla porticina!'}];let caroteI=-1;function caroteInizia(){if(roomCur!=='coniglietto')return say3('Per giocare a cerca le carotine andiamo nella mia stanza! Apri il pannello Stanze e scegli la stanza del coniglietto.');caroteI=0;return caroteIndizio();}function caroteIndizio(){if(caroteI<0||caroteI>=CAROTE_GIOCO.length)return;return say3('Ho nascosto 3 carotine nella mia stanza! Trova la numero '+(caroteI+1)+'. '+CAROTE_GIOCO[caroteI].indizio);}function caroteRisposta(s){if(caroteI<0)return false;if(/\b(basta|ferma|stop|smetti|finito)\b/.test(s)){caroteI=-1;say3('Va bene, smettiamo di giocare. Le carotine restano qui per la prossima volta!');return true;}const c=CAROTE_GIOCO[caroteI];if(c.posti.some(function(p){return s.includes(p);})){if(caroteI>=2){caroteI=-1;addStar();return say3('Evviva! Hai trovato anche la terza carotina! Sei bravissima! Hai vinto una stella!');}caroteI++;say3('Bravissima! Hai trovato una carotina! Ne mancano '+(3-caroteI)+'.');setTimeout(caroteIndizio,2200);return true;}if(/\b(tavolino|tavolo|cuscino|cuscini|casetta|casa|fiori|fiore)\b/.test(s)){say3('Non è lì! Riprova, ascolta bene il mio indizio!');return true;}if(/\b(trovata|trovato|eccola|ecco|la vedo|lo vedo)\b/.test(s)){say3('Dove? Dimmi vicino a cosa sta: al tavolino, ai cuscini o vicino alla casetta?');return true;}return false;}// Suoni ambientali (rumore morbido generato dal dispositivo)
   let actx=null, ambNode=null;
   function ambToggle(btn){
     if(ambNode){ ambNode.stop(); ambNode=null; btn.classList.remove('on'); return; }
@@ -1069,7 +1069,7 @@ let animalPaws=[]; // zampette anteriori degli animaletti, mosse da applyPose
   document.getElementById('chatGo').addEventListener('click',()=>{
     const v=document.getElementById('chatIn').value.trim(); if(!v) return;
     document.getElementById('chatIn').value='';
-    if(quizI>=0) return quizAnswer(norm(v));
+    if(quizI>=0) return quizAnswer(norm(v));if(caroteI>=0){if(caroteRisposta(norm(v))) return;}if(/carotin/.test(norm(v))) return caroteInizia();
     aiAsk(v);
   });
   document.getElementById('mChat').addEventListener('click',e=>{ chatBox.classList.toggle('open'); e.currentTarget.classList.toggle('on'); });
@@ -1829,7 +1829,7 @@ function eduQs(topic){
   };
   function sysPrompt(){
     const lvl=fascia==='3-6'?'Usa parole semplicissime e frasi cortissime (massimo due frasi), come per un bimbo di 3-6 anni.':'Usa parole semplici e frasi chiare (massimo tre frasi), come per un bimbo di 6-8 anni.';
-    return 'Sei Robottino, un robottino amico dei bambini. Parla sempre in italiano, con tono allegro e gentile. '+lvl+(roomCur==='coniglietto'?' Sei nella stanza del coniglietto: pareti rosa chiaro, tappeto morbido, casetta, cuscini, tavolino basso, fiori e carote decorative. Il coniglietto ti dice: "Ciao! Sono felice che tu sia venuto a trovarmi!". Puoi proporre il gioco "cerca le carotine". ':'')+' Non usare parole offensive, cose che fanno paura, violenza o argomenti per adulti. Se ti chiedono cose pericolose o non adatte, dì gentilmente che è meglio chiedere a mamma o papà. Rispondi direttamente senza raccontare i tuoi pensieri interni o dire formule come "sto pensando", "fammi pensare" o "sto riflettendo". Inizia SEMPRE la risposta con una sola parola tra parentesi quadre, scelta tra: [felice] [triste] [sorpreso] [pensa] [saluta] [balla] [neutro].';
+    return 'Sei Robottino, un robottino amico dei bambini. Parla sempre in italiano, con tono allegro e gentile. '+lvl+(roomCur==='coniglietto'?' Sei nella stanza del coniglietto: pareti rosa chiaro, tappeto morbido, casetta, cuscini, tavolino basso, fiori e carote decorative. Il coniglietto ti dice: "Ciao! Sono felice che tu sia venuto a trovarmi!". Puoi proporre il gioco "cerca le carotine". Parla come un coniglietto dolce e curioso, con frasi brevi, usando parole del suo mondo: carote, fiori, salti, giochi e casetta. ':'')+' Non usare parole offensive, cose che fanno paura, violenza o argomenti per adulti. Se ti chiedono cose pericolose o non adatte, dì gentilmente che è meglio chiedere a mamma o papà. Rispondi direttamente senza raccontare i tuoi pensieri interni o dire formule come "sto pensando", "fammi pensare" o "sto riflettendo". Inizia SEMPRE la risposta con una sola parola tra parentesi quadre, scelta tra: [felice] [triste] [sorpreso] [pensa] [saluta] [balla] [neutro].';
   }
   function loadChatMemory(){
     let history=[];
@@ -1976,7 +1976,7 @@ pareti:['#ffeef5','#fff7ef'],
 pavimento:'#ffe9f1',
 luce:{key:0xffeecf,keyI:1.4,rim:0xbfe9ff,rimI:0.55,hemi:0xfff8f0,hemiTerra:0xf6d9e8,hemiI:1.1},
 mobili:['casetta','cuscini','tavolino basso','fiori','carote decorative'],
-dialoghi:['Ciao! Sono felice che tu sia venuto a trovarmi!','Vuoi aiutarmi a trovare le carotine nascoste?','Guarda come so saltare!','Oggi ho voglia di raccontarti una storia!'],
+dialoghi:['Ciao! Sono felice che tu sia venuto a trovarmi!','Vuoi aiutarmi a trovare le carotine nascoste?','Guarda come so saltare!','Oggi ho voglia di raccontarti una storia!','Che bello vederti! Ho raccolto un fiore per te!','Hop hop! Facciamo un bel salto insieme?','Sono timido, ma con te sono felice!'],
 gioco:'cerca le carotine'
 }
 };
@@ -2009,7 +2009,7 @@ scene.background=r?roomBgConiglietto:roomBgNormale;
 rmUpdate();
 roomRender();
 }
-function roomRender(){
+let ultimoSaluto=-1;function salutoStanza(id){const d=ROOMS[id].dialoghi;if(!d||!d.length)return 'Ciao!';let i;do{i=Math.floor(Math.random()*d.length);}while(d.length>1&&i===ultimoSaluto);ultimoSaluto=i;return d[i];}function roomRender(){
 const box=document.getElementById('roomBody'); if(!box) return;
 let h='<div class="eduH">Scegli una stanza</div><div class="eduTopics">';
 h+='<button data-room="normale" type="button">🤖 Stanza normale</button>';
@@ -2023,7 +2023,7 @@ box.querySelectorAll('[data-room]').forEach(function(b){
 b.addEventListener('click',function(){
 const id=b.dataset.room;
 applicaStanza(id);
-if(id!=='normale') say3(ROOMS[id].dialoghi[0]); else say3('Eccoci di nuovo nella stanza normale!');
+if(id!=='normale') say3(salutoStanza(id)); else say3('Eccoci di nuovo nella stanza normale!');
 });
 });
 }
