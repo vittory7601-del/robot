@@ -1982,6 +1982,19 @@ function eduQs(topic){
   },8,8);
   const rmFloor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({map:rmCarpet,roughness:.7,metalness:0}));
   rmFloor.rotation.x=-Math.PI/2; rmFloor.position.y=-0.04; rmFloor.receiveShadow=true; scene.add(rmFloor);
+  const roomShell=new THREE.Group(); scene.add(roomShell);
+  const roomWallMat=M({color:0xf2e5d4,roughness:.92,metalness:0}),roomFrameMat=M({color:0xe8c9a0,roughness:.75,metalness:0}),roomGlassMat=new THREE.MeshStandardMaterial({color:0x9bdcff,emissive:0x25445e,emissiveIntensity:.1,roughness:.25,metalness:0});
+  const roomWindows=[];
+  const roomBackWall=add(new THREE.PlaneGeometry(18,9),roomWallMat,roomShell,0,4.45,-5.1);
+  const roomSideL=add(new THREE.PlaneGeometry(7,9),roomWallMat,roomShell,-8,4.45,-1.6); roomSideL.rotation.y=Math.PI/2;
+  const roomSideR=add(new THREE.PlaneGeometry(7,9),roomWallMat,roomShell,8,4.45,-1.6); roomSideR.rotation.y=-Math.PI/2;
+  [-4.2,4.2].forEach(x=>{
+    const y=3.45,z=-5.0,w=2.15,h=1.75,bar=.09;
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(w-2*bar,h-2*bar),roomGlassMat); pane.position.set(x,y,z); roomShell.add(pane); roomWindows.push(pane);
+    [[w,bar,0,h/2-bar/2],[w,bar,0,-h/2+bar/2],[bar,h, -w/2+bar/2,0],[bar,h,w/2-bar/2,0]].forEach(([bw,bh,dx,dy])=>add(new THREE.BoxGeometry(bw,bh,.08),roomFrameMat,roomShell,x+dx,y+dy,z+.04));
+    add(new THREE.BoxGeometry(w-2*bar,bar,.08),roomFrameMat,roomShell,x,y,z+.05);
+    add(new THREE.BoxGeometry(bar,h-2*bar,.08),roomFrameMat,roomShell,x,y,z+.05);
+  });
   
   function rmUpdate(){
     const r=roomCur==='coniglietto'?'coniglietto':(wcTgt>0.5?'bagno':(act.lie?'letto':'camera'));
@@ -2009,6 +2022,17 @@ gioco:'cerca le carotine'
 }
 };
 const ROOM_LUCI_NORMALI={key:0xffe3b8,keyI:1.15,rim:0xbfe9ff,rimI:0.9,hemi:0xfff3df,hemiTerra:0xe8cfae,hemiI:0.95};
+let roomLightBase=ROOM_LUCI_NORMALI,roomLightAuto=LS.get('robottino.roomLightAuto','1')==='1',roomLightScale=Math.max(.5,Math.min(1.5,parseFloat(LS.get('robottino.roomLightScale','1'))||1)),roomLightHour=-1;
+function applyRoomLighting(force){
+  const hour=new Date().getHours(); if(!force&&hour===roomLightHour)return; roomLightHour=hour;
+  const timeScale=roomLightAuto?(hour>=8&&hour<18?1.12:(hour>=6&&hour<20?.98:.78)):1,level=roomLightScale*timeScale,L=roomLightBase,factor=roomCur==='coniglietto';
+  key.color.set(L.key); key.intensity=L.keyI*level; rim.color.set(L.rim); rim.intensity=L.rimI*level;
+  hemi.color.set(L.hemi); hemi.groundColor.set(L.hemiTerra); hemi.intensity=L.hemiI*level; faceFill.intensity=.85*level;
+  if(rimFisso){rimFisso.color.set(factor?0xffb3c8:0xbfe6ff);rimFisso.intensity=(factor?.25:.7)*level;}
+  if(fillFisso){fillFisso.color.set(factor?0xffe3c2:0xffffff);fillFisso.groundColor.set(factor?0xe58aa8:0xa0c8e0);fillFisso.intensity=(factor?.22:.5)*level;}
+  roomWallMat.color.set(factor?0xf6c8d7:0xf2e5d4); roomFrameMat.color.set(factor?0xf4a7bf:0xe8c9a0);
+  const night=roomLightAuto&&(hour>=20||hour<6); roomGlassMat.color.set(night?0x526581:0x9bdcff); roomGlassMat.emissive.set(night?0x263552:0x25445e); roomGlassMat.emissiveIntensity=night?.35:.1;
+}
 let roomBgNormale=scene.background;
 const roomBgConiglietto=(function(){
 const c=document.createElement('canvas'); c.width=4; c.height=256;
@@ -2029,10 +2053,7 @@ return new THREE.CanvasTexture(c);
 const r=ROOMS[id]||null;
 roomCur=r?id:'normale';
 try{ localStorage.setItem('robottino.room',roomCur); }catch(e){}
-const L=r?r.luce:ROOM_LUCI_NORMALI;
-key.color.set(L.key); key.intensity=L.keyI;
-rim.color.set(L.rim); rim.intensity=L.rimI;
-hemi.color.set(L.hemi); hemi.groundColor.set(L.hemiTerra); hemi.intensity=L.hemiI; if(rimFisso){rimFisso.color.set(roomCur==='coniglietto'?0xffb3c8:0xbfe6ff); rimFisso.intensity=roomCur==='coniglietto'?0.25:0.7;} if(fillFisso){fillFisso.color.set(roomCur==='coniglietto'?0xffe3c2:0xffffff); fillFisso.groundColor.set(roomCur==='coniglietto'?0xe58aa8:0xa0c8e0); fillFisso.intensity=roomCur==='coniglietto'?0.22:0.5;} camExtraZ=roomCur==='coniglietto'?4:0; cam.fov=roomCur==='coniglietto'?44:32; resize();
+const L=r?r.luce:ROOM_LUCI_NORMALI; roomLightBase=L; applyRoomLighting(true); camExtraZ=roomCur==='coniglietto'?4:0; cam.fov=roomCur==='coniglietto'?44:32; resize();
 scene.background=r?roomBgConiglietto:roomBgNormale;
 rmUpdate();
 roomRender();
@@ -2043,10 +2064,12 @@ let h='<div class="eduH">Scegli una stanza</div><div class="eduTopics">';
 h+='<button data-room="normale" type="button">🤖 Stanza normale</button>';
 Object.keys(ROOMS).forEach(function(id){ h+='<button data-room="'+id+'" type="button">🐰 '+ROOMS[id].name+'</button>'; });
 h+='</div>';
+h+='<div class="eduH" style="margin-top:12px">Luce della stanza</div><label class="eduY"><input id="roomLightAuto" type="checkbox"'+(roomLightAuto?' checked':'')+'> Regola secondo l\'ora del giorno</label><label class="eduY">Intensità <input id="roomLightScale" type="range" min="0.5" max="1.5" step="0.05" value="'+roomLightScale+'"></label><p class="eduMeta">La luce cambia con l\'ora locale; puoi regolarne l\'intensità.</p>';
 if(roomCur!=='normale'&&ROOMS[roomCur]){
 h+='<div class="eduH" style="margin-top:12px">'+ROOMS[roomCur].name+'</div><p>'+ROOMS[roomCur].dialoghi[0]+'</p><p class="eduMeta">Gioco: '+ROOMS[roomCur].gioco+'.</p><p class="eduMeta">Mobili presenti: '+ROOMS[roomCur].mobili.join(', ')+'.</p>';
 }
 box.innerHTML=h;
+const roomAuto=document.getElementById('roomLightAuto'),roomLevel=document.getElementById('roomLightScale'); roomAuto.addEventListener('change',()=>{roomLightAuto=roomAuto.checked;LS.set('robottino.roomLightAuto',roomLightAuto?'1':'0');applyRoomLighting(true);}); roomLevel.addEventListener('input',()=>{roomLightScale=parseFloat(roomLevel.value)||1;LS.set('robottino.roomLightScale',String(roomLightScale));applyRoomLighting(true);});
 box.querySelectorAll('[data-room]').forEach(function(b){
 b.addEventListener('click',function(){
 const id=b.dataset.room;
@@ -2323,7 +2346,7 @@ cam.lookAt(cx,ly+(2.35-ly)*camCloseT,-k*0.6);
     if(act.feather){ laugh=Math.max(0,laugh-dt*0.035); }
     torso.position.x=laugh*Math.sin(t*45)*0.04; const moodHeadTilt=!calm?((mood.react&&performance.now()<mood.react.until&&mood.react.k==='perplesso')?0.16:(mood.listen?0.08:0)):0; head.rotation.z=laugh*Math.sin(t*38)*0.12+moodHeadTilt;
     if(laugh>0.15 && t-lastSay>1.8){ lastSay=t; say3(laugh>0.8?'Ahahahah, non ce la faccio più, ancora!':laugh>0.5?'Ahahah, mi fai il solletico!':'Hihihi, dai!'); }
-    syncCharacterOutline(); renderer.render(scene,cam);
+    applyRoomLighting(false); syncCharacterOutline(); renderer.render(scene,cam);
     requestAnimationFrame(loop);
   }
   loop();
