@@ -183,7 +183,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
   if(!window.THREE){ wrap.textContent='Libreria 3D non caricata.'; return; }
   const scene=new THREE.Scene();
   const cam=new THREE.PerspectiveCamera(32,1,0.1,100);
-  let camZ=11;
+  let camZ=11, camExtraZ=0;
 let camCloseT=0;
   cam.position.set(0,1.9,11.5); cam.lookAt(0,1.75,0);
   let mood={talk:0,think:false,listen:false,word:0};
@@ -215,7 +215,7 @@ let camCloseT=0;
   const hemi=new THREE.HemisphereLight(0xfff3df,0xe8cfae,.95); scene.add(hemi);
   const key=new THREE.DirectionalLight(0xffe3b8,1.15); key.position.set(3,7,6); key.castShadow=true;
   key.shadow.mapSize.set(1024,1024); key.shadow.bias=-0.0008; scene.add(key);
-  const rim=new THREE.DirectionalLight(0xbfe9ff,.9); rim.position.set(-4,4,-5); scene.add(rim); const faceFill=new THREE.DirectionalLight(0xffe9c9,.75); faceFill.position.set(0,2.5,6); scene.add(faceFill);
+  const rim=new THREE.DirectionalLight(0xbfe9ff,.9); rim.position.set(-4,4,-5); scene.add(rim); let rimFisso=null, fillFisso=null; const faceFill=new THREE.DirectionalLight(0xffe9c9,.75); faceFill.position.set(0,2.5,6); scene.add(faceFill);
 
   // Materiali (colori del disegno originale)
   const M=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:.4,metalness:0},o));
@@ -632,7 +632,7 @@ let animalPaws=[]; // zampette anteriori degli animaletti, mosse da applyPose
   function resize(){
     const w=wrap.clientWidth, h=wrap.clientHeight;
     renderer.setSize(w,h); const el=renderer.domElement; el.style.width=w+'px'; el.style.height=h+'px'; cam.aspect=w/h;
-    camZ = w/h<0.8 ? 15 : 11; cam.position.z = camZ; cam.updateProjectionMatrix();
+    camZ = (w/h<0.8 ? 15 : 11) + camExtraZ; cam.position.z = camZ; cam.updateProjectionMatrix();
   }
   window.addEventListener('resize',resize); resize();
 
@@ -1924,8 +1924,8 @@ function eduQs(topic){
     key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.radius=8; key.shadow.bias=-0.0004;
     key.shadow.camera.left=-7; key.shadow.camera.right=7; key.shadow.camera.top=7; key.shadow.camera.bottom=-7; key.shadow.camera.updateProjectionMatrix();
   }
-  const rim=new THREE.DirectionalLight(0xbfe6ff,0.7); rim.position.set(-3,4,-4); scene.add(rim);
-  const fill=new THREE.HemisphereLight(0xffffff,0xa0c8e0,0.5); scene.add(fill);
+  rimFisso=new THREE.DirectionalLight(0xbfe6ff,0.7); rimFisso.position.set(-3,4,-4); scene.add(rimFisso);
+  fillFisso=new THREE.HemisphereLight(0xffffff,0xa0c8e0,0.5); scene.add(fillFisso);
   const bgC=document.createElement('canvas'); bgC.width=4; bgC.height=256;
   const bgx=bgC.getContext('2d'); const bgg=bgx.createLinearGradient(0,0,0,256);
   bgg.addColorStop(0,'#cfeaff'); bgg.addColorStop(0.6,'#f3fbff'); bgg.addColorStop(1,'#ffffff');
@@ -1963,18 +1963,18 @@ function eduQs(topic){
   }
   // ---- Passo 1: stanza del coniglietto (solo dati + pavimento/luci/colori; i mobili arrivano al Passo 2) ----
 const rmBunny=canvasTex(256,256,(x,w,h)=>{
-x.fillStyle='#ffe9f1'; x.fillRect(0,0,w,h);
+x.fillStyle='#f0568f'; x.fillRect(0,0,w,h);
 x.fillStyle='rgba(255,255,255,0.55)';
 for(let i=0;i<24;i++){ x.beginPath(); x.arc((i*67)%w,(i*101)%h,7,0,Math.PI*2); x.fill(); }
-x.fillStyle='rgba(244,180,205,0.5)';
+x.fillStyle='rgba(190,30,110,0.55)';
 for(let i=0;i<12;i++){ x.beginPath(); x.arc((i*131+40)%w,(i*57+30)%h,4,0,Math.PI*2); x.fill(); }
 },4,4);
 const ROOMS={
 coniglietto:{
 name:'Stanza del coniglietto',
-pareti:['#ffeef5','#fff7ef'],
-pavimento:'#ffe9f1',
-luce:{key:0xffeecf,keyI:1.4,rim:0xbfe9ff,rimI:0.55,hemi:0xfff8f0,hemiTerra:0xf6d9e8,hemiI:1.1},
+pareti:['#ffb3cf','#ffd9a0'],
+pavimento:'#f0568f',
+luce:{key:0xffb066,keyI:1.9,rim:0xff9ec4,rimI:0.95,hemi:0xffe2b0,hemiTerra:0xd94f7e,hemiI:1.5},
 mobili:['casetta','cuscini','tavolino basso','fiori','carote decorative'],
 dialoghi:['Ciao! Sono felice che tu sia venuto a trovarmi!','Vuoi aiutarmi a trovare le carotine nascoste?','Guarda come so saltare!','Oggi ho voglia di raccontarti una storia!','Che bello vederti! Ho raccolto un fiore per te!','Hop hop! Facciamo un bel salto insieme?','Sono timido, ma con te sono felice!'],
 gioco:'cerca le carotine'
@@ -1985,17 +1985,17 @@ let roomBgNormale=scene.background;
 const roomBgConiglietto=(function(){
 const c=document.createElement('canvas'); c.width=4; c.height=256;
 const x=c.getContext('2d'); const g=x.createLinearGradient(0,0,0,256);
-g.addColorStop(0,ROOMS.coniglietto.pareti[0]); g.addColorStop(0.6,ROOMS.coniglietto.pareti[1]); g.addColorStop(1,'#ffffff');
+g.addColorStop(0,ROOMS.coniglietto.pareti[0]); g.addColorStop(0.6,ROOMS.coniglietto.pareti[1]); g.addColorStop(1,'#fff1f5');
 x.fillStyle=g; x.fillRect(0,0,4,256);
 return new THREE.CanvasTexture(c);
 })();
 /* Passo 2: mobili della stanza del coniglietto. */ const mobiliStanza=new THREE.Group(); mobiliStanza.visible=false; scene.add(mobiliStanza);
-  function costruisciCasetta(){ const g=mobiliStanza, rosa=M({color:0xf7c6d8,roughness:.6,metalness:0}), crema=M({color:0xfff3d6,roughness:.7,metalness:0}), legno=M({color:0xe8c9a0,roughness:.6,metalness:0}); add(new THREE.BoxGeometry(2.0,1.3,1.6),rosa,g,-3.4,0.65,-2.8); const tetto=add(new THREE.ConeGeometry(1.55,0.9,4),M({color:0xff9fb8,roughness:.6,metalness:0}),g,-3.4,1.75,-2.8); tetto.rotation.y=Math.PI/4; add(new THREE.BoxGeometry(0.55,0.85,0.1),crema,g,-3.4,0.42,-1.97); const fin=add(new THREE.SphereGeometry(0.22,16,12),crema,g,-3.95,0.95,-1.97); fin.scale.set(1,1,0.3); add(new THREE.BoxGeometry(0.7,0.08,0.1),legno,g,-3.4,0.9,-1.97); }
-  function costruisciCuscini(){ const g=mobiliStanza; const c1=add(new THREE.SphereGeometry(0.62,20,14),M({color:0xf7c6d8,roughness:.8,metalness:0}),g,2.5,0.2,-2.6); c1.scale.set(1,0.35,1); const c2=add(new THREE.SphereGeometry(0.55,20,14),M({color:0xfff3d6,roughness:.8,metalness:0}),g,3.15,0.18,-2.35); c2.scale.set(1,0.35,1); const c3=add(new THREE.SphereGeometry(0.45,20,14),M({color:0xcdecc9,roughness:.8,metalness:0}),g,2.75,0.45,-2.75); c3.scale.set(1,0.35,1); }
-  function costruisciTavolino(){ const g=mobiliStanza, legno=M({color:0xe8c9a0,roughness:.6,metalness:0}); const piano=add(rounded(1.5,0.9,0.15,0.1,0.03),legno,g,3.2,0.42,-0.15); piano.rotation.x=-Math.PI/2; [[-0.65,-0.35],[0.65,-0.35],[-0.65,0.35],[0.65,0.35]].forEach(function(p){ add(new THREE.CylinderGeometry(0.05,0.05,0.42,10),legno,g,3.2+p[0],0.21,-0.15+p[1]); }); }
+  function costruisciCasetta(){ const g=mobiliStanza, rosa=M({color:0xf7c6d8,roughness:.6,metalness:0}), crema=M({color:0xfff3d6,roughness:.7,metalness:0}), legno=M({color:0xe8c9a0,roughness:.6,metalness:0}); add(new THREE.BoxGeometry(2.0,1.3,1.6),rosa,g,-2.4,0.65,-2.8); const tetto=add(new THREE.ConeGeometry(1.55,0.9,4),M({color:0xff9fb8,roughness:.6,metalness:0}),g,-2.4,1.75,-2.8); tetto.rotation.y=Math.PI/4; add(new THREE.BoxGeometry(0.55,0.85,0.1),crema,g,-2.4,0.42,-1.97); const fin=add(new THREE.SphereGeometry(0.22,16,12),crema,g,-2.95,0.95,-1.97); fin.scale.set(1,1,0.3); add(new THREE.BoxGeometry(0.7,0.08,0.1),legno,g,-2.4,0.9,-1.97); }
+  function costruisciCuscini(){ const g=mobiliStanza; const c1=add(new THREE.SphereGeometry(0.62,20,14),M({color:0xf7c6d8,roughness:.8,metalness:0}),g,1.9,0.2,-2.6); c1.scale.set(1,0.35,1); const c2=add(new THREE.SphereGeometry(0.55,20,14),M({color:0xfff3d6,roughness:.8,metalness:0}),g,2.55,0.18,-2.35); c2.scale.set(1,0.35,1); const c3=add(new THREE.SphereGeometry(0.45,20,14),M({color:0xcdecc9,roughness:.8,metalness:0}),g,2.15,0.45,-2.75); c3.scale.set(1,0.35,1); }
+  function costruisciTavolino(){ const g=mobiliStanza, legno=M({color:0xe8c9a0,roughness:.6,metalness:0}); const piano=add(rounded(1.5,0.9,0.15,0.1,0.03),legno,g,2.3,0.42,-0.15); piano.rotation.x=-Math.PI/2; [[-0.65,-0.35],[0.65,-0.35],[-0.65,0.35],[0.65,0.35]].forEach(function(p){ add(new THREE.CylinderGeometry(0.05,0.05,0.42,10),legno,g,2.3+p[0],0.21,-0.15+p[1]); }); }
   function costruisciFiore(x,z,cPetali){ const g=mobiliStanza; add(new THREE.CylinderGeometry(0.3,0.22,0.35,16),M({color:0xf2a0b5,roughness:.6,metalness:0}),g,x,0.17,z); add(new THREE.CylinderGeometry(0.035,0.035,0.55,8),M({color:0x7cc47f,roughness:.6,metalness:0}),g,x,0.6,z); add(new THREE.SphereGeometry(0.12,14,10),M({color:0xffd84d,roughness:.5,metalness:0}),g,x,0.92,z); for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; add(new THREE.SphereGeometry(0.1,12,10),M({color:cPetali,roughness:.6,metalness:0}),g,x+Math.cos(a)*0.2,0.92,z+Math.sin(a)*0.2); } }
   function costruisciCarota(x,y,z,rot){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=rot; mobiliStanza.add(g); const corpo=add(new THREE.ConeGeometry(0.13,0.55,12),M({color:0xff8c42,roughness:.6,metalness:0}),g,0,0,0); corpo.rotation.z=Math.PI/2; [[0.3,0.08],[0.32,0],[0.3,-0.08]].forEach(function(p){ add(new THREE.SphereGeometry(0.07,10,8),M({color:0x7cc47f,roughness:.6,metalness:0}),g,p[0],p[1],0); }); }
-  function costruisciMobiliConiglietto(){ costruisciCasetta(); costruisciCuscini(); costruisciTavolino(); costruisciFiore(-1.9,-3.2,0xff8fb1); costruisciFiore(1.9,-3.2,0xffffff); costruisciCarota(2.3,0.13,-1.2,0.6); costruisciCarota(-2.3,0.13,-1.3,-0.9); costruisciCarota(3.2,0.6,-0.15,1.2); }
+  function costruisciMobiliConiglietto(){ costruisciCasetta(); costruisciCuscini(); costruisciTavolino(); costruisciFiore(-1.1,-3.2,0xff8fb1); costruisciFiore(1.1,-3.2,0xffffff); costruisciCarota(1.9,0.13,-1.2,0.6); costruisciCarota(-1.9,0.13,-1.3,-0.9); costruisciCarota(2.3,0.6,-0.15,1.2); }
   function aggiornaMobiliStanza(id){ while(mobiliStanza.children.length){ mobiliStanza.remove(mobiliStanza.children[0]); } if(id==='coniglietto'){ costruisciMobiliConiglietto(); mobiliStanza.visible=true; } else { mobiliStanza.visible=false; } }
   function applicaStanza(id){aggiornaMobiliStanza(id);
 const r=ROOMS[id]||null;
@@ -2004,7 +2004,7 @@ try{ localStorage.setItem('robottino.room',roomCur); }catch(e){}
 const L=r?r.luce:ROOM_LUCI_NORMALI;
 key.color.set(L.key); key.intensity=L.keyI;
 rim.color.set(L.rim); rim.intensity=L.rimI;
-hemi.color.set(L.hemi); hemi.groundColor.set(L.hemiTerra); hemi.intensity=L.hemiI;
+hemi.color.set(L.hemi); hemi.groundColor.set(L.hemiTerra); hemi.intensity=L.hemiI; if(rimFisso){rimFisso.color.set(roomCur==='coniglietto'?0xffb3c8:0xbfe6ff); rimFisso.intensity=roomCur==='coniglietto'?0.25:0.7;} if(fillFisso){fillFisso.color.set(roomCur==='coniglietto'?0xffe3c2:0xffffff); fillFisso.groundColor.set(roomCur==='coniglietto'?0xe58aa8:0xa0c8e0); fillFisso.intensity=roomCur==='coniglietto'?0.22:0.5;} camExtraZ=roomCur==='coniglietto'?4:0; cam.fov=roomCur==='coniglietto'?44:32; resize();
 scene.background=r?roomBgConiglietto:roomBgNormale;
 rmUpdate();
 roomRender();
@@ -2256,7 +2256,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
   showAllUI();
   const clock=new THREE.Clock();
   let T=0;
-  /* PASSO 4: movimento libero e tocchi nella stanza del coniglietto. Vale solo se roomCur e coniglietto; fuori dalla stanza non cambia niente. */let bunnyCamX=0,bunnyWalk=null,bunnyTap=null;const BUNNY_RECT={x0:-4.0,x1:4.0,z0:-3.3,z1:0.3};const BUNNY_OST=[{x:-3.4,z:-2.8,r:1.2},{x:3.2,z:-0.15,r:0.9},{x:2.85,z:-2.55,r:0.95},{x:-1.9,z:-3.2,r:0.45},{x:1.9,z:-3.2,r:0.45},{x:2.3,z:-1.2,r:0.35},{x:-2.3,z:-1.3,r:0.35}];const BUNNY_CAROTE=[{x:2.3,z:-1.2},{x:-2.3,z:-1.3},{x:3.2,z:-0.15}];const BUNNY_FIORI=[{x:-1.9,z:-3.2},{x:1.9,z:-3.2}];const bunnyPiano=new THREE.Plane(new THREE.Vector3(0,1,0),0);const bunnyRay=new THREE.Raycaster();function bunnySaluta(id){const s=salutoStanza(id);say3(s);if(id==='coniglietto'&&s==='Guarda come so saltare!')setTimeout(function(){startMove('salto_coniglietto');},700);}function bunnyLimiti(p){p.x=Math.max(BUNNY_RECT.x0,Math.min(BUNNY_RECT.x1,p.x));p.z=Math.max(BUNNY_RECT.z0,Math.min(BUNNY_RECT.z1,p.z));for(const o of BUNNY_OST){const dx=p.x-o.x,dz=p.z-o.z,d=Math.sqrt(dx*dx+dz*dz);if(d<o.r){if(d>0.001){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r;}else{p.z=o.z+o.r;}}}return p;}function bunnyVaiA(x,z,dopo){if(roomCur!=='coniglietto')return;const p={x:Math.max(BUNNY_RECT.x0,Math.min(BUNNY_RECT.x1,x)),z:Math.max(BUNNY_RECT.z0,Math.min(BUNNY_RECT.z1,z))};bunnyWalk={tx:p.x,tz:p.z,dopo:dopo||null};}function bunnyAggiorna(dt){if(!bunnyWalk)return;if(roomCur!=='coniglietto'){bunnyWalk=null;return;}const dx=bunnyWalk.tx-baseX,dz=bunnyWalk.tz-baseZ,dist=Math.sqrt(dx*dx+dz*dz);if(dist<0.06){baseX=bunnyWalk.tx;baseZ=bunnyWalk.tz;tgtX=baseX;tgtZ=baseZ;const f=bunnyWalk.dopo;bunnyWalk=null;if(f)f();return;}const passo=Math.min(dist,1.0*dt);const q=bunnyLimiti({x:baseX+dx/dist*passo,z:baseZ+dz/dist*passo});const mosso=Math.sqrt((q.x-baseX)*(q.x-baseX)+(q.z-baseZ)*(q.z-baseZ));baseX=q.x;baseZ=q.z;tgtX=baseX;tgtZ=baseZ;if(mosso<passo*0.25){const f2=bunnyWalk.dopo;bunnyWalk=null;if(f2)f2();return;}const ang=Math.atan2(dx,dz);let dd=ang-rotY;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;rotY+=dd*Math.min(1,dt*6);}function bunnyPuntoTocco(e){const r=cv.getBoundingClientRect();const nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1;bunnyRay.setFromCamera(new THREE.Vector2(nx,ny),cam);const p=new THREE.Vector3();if(!bunnyRay.ray.intersectPlane(bunnyPiano,p))return null;return p;}function bunnyVicino(p,lista){for(const q of lista){const dx=p.x-q.x,dz=p.z-q.z;if(dx*dx+dz*dz<0.36)return q;}return null;}function bunnyTocca(e){if(roomCur!=='coniglietto')return;const p=bunnyPuntoTocco(e);if(!p)return;if(Math.sqrt((p.x-baseX)*(p.x-baseX)+(p.z-baseZ)*(p.z-baseZ))<0.5)return;const car=bunnyVicino(p,BUNNY_CAROTE);if(car){bunnyVaiA(car.x,car.z,function(){say3('Mmm, che buona questa carotina!');startMove('salto_coniglietto');});return;}const fio=bunnyVicino(p,BUNNY_FIORI);if(fio){bunnyVaiA(fio.x,fio.z,function(){say3('Che profumo, questo fiore è bellissimo!');startMove('saluto_inchino');});return;}bunnyVaiA(p.x,p.z,null);}cv.addEventListener('pointerdown',function(e){bunnyTap={x:e.clientX,y:e.clientY,t:performance.now()};});cv.addEventListener('pointerup',function(e){if(!bunnyTap)return;const dx=e.clientX-bunnyTap.x,dy=e.clientY-bunnyTap.y,ok=Math.sqrt(dx*dx+dy*dy)<10&&performance.now()-bunnyTap.t<400;bunnyTap=null;if(ok)bunnyTocca(e);});function loop(){
+  /* PASSO 4: movimento libero e tocchi nella stanza del coniglietto. Vale solo se roomCur e coniglietto; fuori dalla stanza non cambia niente. */let bunnyCamX=0,bunnyWalk=null,bunnyTap=null;const BUNNY_RECT={x0:-4.0,x1:4.0,z0:-3.3,z1:0.3};const BUNNY_OST=[{x:-2.4,z:-2.8,r:1.2},{x:2.3,z:-0.15,r:0.9},{x:2.2,z:-2.55,r:0.95},{x:-1.1,z:-3.2,r:0.45},{x:1.1,z:-3.2,r:0.45},{x:1.9,z:-1.2,r:0.35},{x:-1.9,z:-1.3,r:0.35}];const BUNNY_CAROTE=[{x:1.9,z:-1.2},{x:-1.9,z:-1.3},{x:2.3,z:-0.15}];const BUNNY_FIORI=[{x:-1.1,z:-3.2},{x:1.1,z:-3.2}];const bunnyPiano=new THREE.Plane(new THREE.Vector3(0,1,0),0);const bunnyRay=new THREE.Raycaster();function bunnySaluta(id){const s=salutoStanza(id);say3(s);if(id==='coniglietto'&&s==='Guarda come so saltare!')setTimeout(function(){startMove('salto_coniglietto');},700);}function bunnyLimiti(p){p.x=Math.max(BUNNY_RECT.x0,Math.min(BUNNY_RECT.x1,p.x));p.z=Math.max(BUNNY_RECT.z0,Math.min(BUNNY_RECT.z1,p.z));for(const o of BUNNY_OST){const dx=p.x-o.x,dz=p.z-o.z,d=Math.sqrt(dx*dx+dz*dz);if(d<o.r){if(d>0.001){p.x=o.x+dx/d*o.r;p.z=o.z+dz/d*o.r;}else{p.z=o.z+o.r;}}}return p;}function bunnyVaiA(x,z,dopo){if(roomCur!=='coniglietto')return;const p={x:Math.max(BUNNY_RECT.x0,Math.min(BUNNY_RECT.x1,x)),z:Math.max(BUNNY_RECT.z0,Math.min(BUNNY_RECT.z1,z))};bunnyWalk={tx:p.x,tz:p.z,dopo:dopo||null};}function bunnyAggiorna(dt){if(!bunnyWalk)return;if(roomCur!=='coniglietto'){bunnyWalk=null;return;}const dx=bunnyWalk.tx-baseX,dz=bunnyWalk.tz-baseZ,dist=Math.sqrt(dx*dx+dz*dz);if(dist<0.06){baseX=bunnyWalk.tx;baseZ=bunnyWalk.tz;tgtX=baseX;tgtZ=baseZ;const f=bunnyWalk.dopo;bunnyWalk=null;if(f)f();return;}const passo=Math.min(dist,1.0*dt);const q=bunnyLimiti({x:baseX+dx/dist*passo,z:baseZ+dz/dist*passo});const mosso=Math.sqrt((q.x-baseX)*(q.x-baseX)+(q.z-baseZ)*(q.z-baseZ));baseX=q.x;baseZ=q.z;tgtX=baseX;tgtZ=baseZ;if(mosso<passo*0.25){const f2=bunnyWalk.dopo;bunnyWalk=null;if(f2)f2();return;}const ang=Math.atan2(dx,dz);let dd=ang-rotY;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;rotY+=dd*Math.min(1,dt*6);}function bunnyPuntoTocco(e){const r=cv.getBoundingClientRect();const nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1;bunnyRay.setFromCamera(new THREE.Vector2(nx,ny),cam);const p=new THREE.Vector3();if(!bunnyRay.ray.intersectPlane(bunnyPiano,p))return null;return p;}function bunnyVicino(p,lista){for(const q of lista){const dx=p.x-q.x,dz=p.z-q.z;if(dx*dx+dz*dz<0.36)return q;}return null;}function bunnyTocca(e){if(roomCur!=='coniglietto')return;const p=bunnyPuntoTocco(e);if(!p)return;if(Math.sqrt((p.x-baseX)*(p.x-baseX)+(p.z-baseZ)*(p.z-baseZ))<0.5)return;const car=bunnyVicino(p,BUNNY_CAROTE);if(car){bunnyVaiA(car.x,car.z,function(){say3('Mmm, che buona questa carotina!');startMove('salto_coniglietto');});return;}const fio=bunnyVicino(p,BUNNY_FIORI);if(fio){bunnyVaiA(fio.x,fio.z,function(){say3('Che profumo, questo fiore è bellissimo!');startMove('saluto_inchino');});return;}bunnyVaiA(p.x,p.z,null);}cv.addEventListener('pointerdown',function(e){bunnyTap={x:e.clientX,y:e.clientY,t:performance.now()};});cv.addEventListener('pointerup',function(e){if(!bunnyTap)return;const dx=e.clientX-bunnyTap.x,dy=e.clientY-bunnyTap.y,ok=Math.sqrt(dx*dx+dy*dy)<10&&performance.now()-bunnyTap.t<400;bunnyTap=null;if(ok)bunnyTocca(e);});function loop(){
     const dt=Math.min(0.05,clock.getDelta()); T+=dt; const t=T;
     if(!drag){ vel*=0.92; rotY+=vel; }
     robot.rotation.y=rotY;
