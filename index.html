@@ -794,7 +794,8 @@ let animalPaws=[];let pawWobble=[0,0],pawBobY=[0,0];
   const micBtn=document.getElementById('mic');
   const contBtn=document.getElementById('contBtn');
   const VOICE_DUPLICATE_WINDOW_MS=1400;
-  let lastVoiceTranscript='', lastVoiceTranscriptAt=0;
+  let lastVoiceTranscript='', lastVoiceTranscriptAt=0, pendingVoiceFinal='', pendingVoiceInterim='', voiceFlushTimer=null;
+  const VOICE_FINALIZE_MS=1400;
   function isDuplicateVoiceTranscript(text){
     const clean=norm(text||'').replace(/[.,!?]+/g,' ').replace(/\s+/g,' ').trim();
     if(!clean) return true;
@@ -802,6 +803,13 @@ let animalPaws=[];let pawWobble=[0,0],pawBobY=[0,0];
     if(!duplicate){ lastVoiceTranscript=clean; lastVoiceTranscriptAt=now; }
     return duplicate;
   }
+  function flushPendingVoice(){
+    clearTimeout(voiceFlushTimer); voiceFlushTimer=null;
+    const text=[pendingVoiceFinal,pendingVoiceInterim].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+    pendingVoiceFinal=''; pendingVoiceInterim='';
+    if(text&&!speechPause&&!isDuplicateVoiceTranscript(text)) voiceCmd(text);
+  }
+  function schedulePendingVoice(){ clearTimeout(voiceFlushTimer); voiceFlushTimer=setTimeout(flushPendingVoice,VOICE_FINALIZE_MS); }
   let rec=null, listening=false, wantListen=false, /* Fase 3: memoria sul dispositivo */memConvOn=(()=>{ try{ return localStorage.getItem('robottino.mem.conv')!=='0'; }catch(e){ return true; } })(), memSetOn=(()=>{ try{ return localStorage.getItem('robottino.mem.settings')!=='0'; }catch(e){ return true; } })(), contMode=(()=>{ try{ return memSetOn&&localStorage.getItem('robottino.cont')==='1'; }catch(e){ return false; } })(), contRestartTimer=null;
   function updateMicUI(){
     if(speechPause){
@@ -824,7 +832,7 @@ let animalPaws=[];let pawWobble=[0,0],pawBobY=[0,0];
     if(!contMode||!wantListen||speechPause||contRestartTimer) return;
     if(isFailure) contRetryCount++;
     else contRetryCount=0;
-    if(contRetryCount>=5){
+    if(contRetryCount>=12){
       contMode=false; wantListen=false; contRetryCount=0;
       try{ localStorage.setItem('robottino.cont','0'); }catch(e){}
       updateMicUI();
@@ -844,11 +852,19 @@ let animalPaws=[];let pawWobble=[0,0],pawBobY=[0,0];
     catch(e){ updateMicUI(); if(contMode&&wantListen) scheduleContRestart(true); return; }
     rec=currentRec; recSpeechId=speechUtteranceId;
     let hadResult=false;
-    currentRec.lang='it-IT'; currentRec.interimResults=false; currentRec.maxAlternatives=1; currentRec.continuous=!!contMode;
+    currentRec.lang='it-IT'; currentRec.interimResults=true; currentRec.maxAlternatives=1; currentRec.continuous=!!contMode;
     currentRec.onresult=e=>{
       if(rec!==currentRec) return; if(speechPause||recSpeechId!==speechUtteranceId) return;
       hadResult=true; contRetryCount=0;
-      try{ const t=e.results[e.results.length-1][0].transcript; if(t&&!isDuplicateVoiceTranscript(t)) voiceCmd(t); }catch(err){}
+      try{
+        for(let i=e.resultIndex||0;i<e.results.length;i++){
+          const result=e.results[i], text=result&&result[0]&&result[0].transcript||'';
+          if(!text.trim()) continue;
+          if(result.isFinal){ pendingVoiceFinal=(pendingVoiceFinal+' '+text).trim(); pendingVoiceInterim=''; }
+          else pendingVoiceInterim=text.trim();
+        }
+        if(pendingVoiceFinal||pendingVoiceInterim) schedulePendingVoice();
+      }catch(err){}
     };
     currentRec.onend=()=>{
       if(rec!==currentRec) return;
