@@ -280,7 +280,7 @@ let camCloseT=0;
   // Braccia articolate: spalla, gomito e polso; si piegano dove devono
   const elbows=[], wrists=[];
   function arm(sd){
-    const pivot=new THREE.Group(); pivot.position.set(sd*0.8,0.22,0); torso.add(pivot);
+    const pivot=new THREE.Group(); pivot.position.set(sd*1.05,0.22,0); torso.add(pivot);
     add(new THREE.SphereGeometry(0.19,20,16),joint,pivot,0,0,0);
     add(new THREE.CapsuleGeometry(0.1,0.3,8,16),silver,pivot,0,-0.2,0);
     const elbow=new THREE.Group(); elbow.position.set(0,-0.4,0); pivot.add(elbow); elbows.push(elbow);
@@ -2337,7 +2337,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
     torso.position.y=1.64+Math.sin(t*2)*0.02;
     head.rotation.y=Math.sin(t*0.7)*0.12;
     head.rotation.x=Math.sin(t*0.9)*0.03;
-    if(!playing){ armL.rotation.z=-0.1+Math.sin(t*1.4)*0.03; armR.rotation.z=0.1-Math.sin(t*1.4+0.6)*0.03; }
+    if(!playing){ armL.rotation.z=0.15+Math.sin(t*1.4)*0.03; armR.rotation.z=-0.15-Math.sin(t*1.4+0.6)*0.03; }
     moves(dt);
     if(!calm) applyFx(T);
     if(!calm) applyMood(T);
