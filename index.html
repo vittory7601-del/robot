@@ -762,7 +762,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     if(quizI>=0) return quizAnswer(s);
     // Le domande informative non devono attivare azioni solo perché
     // contengono parole come "palla", "bagno" o "storia".
-    if(/^(cosa|come|quando|dove|chi|quanto|quanta|dimmi|spiegami|puoi|mi dici|mi spieghi|cosa fa|cosa e|cos'e|che cos'e|come si|come fai|dimmi cosa|mi dici cosa|puoi dirmi)$/.test(s))mood.react={k:'perplesso',until:performance.now()+2200};return say3(nextConfirmPhrase());const infoQuestion=/\b(come|cosa|che cos\w*|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta|perche)\b/.test(s)||/^(mi dici|mi spieghi|sai dirmi|puoi dirmi|puoi spiegarmi)\b/.test(s);
+    if(/^(cosa|come|quando|dove|chi|quanto|quanta|dimmi|spiegami|puoi|mi dici|mi spieghi|cosa fa|cosa e|cos'e|che cos'e|come si|come fai|dimmi cosa|mi dici cosa|puoi dirmi)$/.test(s)){mood.react={k:'perplesso',until:performance.now()+2200};return say3(nextConfirmPhrase());}const infoQuestion=/\b(come|cosa|che cos\w*|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta|perche)\b/.test(s)||/^(mi dici|mi spieghi|sai dirmi|puoi dirmi|puoi spiegarmi)\b/.test(s);
     if(infoQuestion) return aiAsk(raw);
     if(/\b(basta|alzati|svegliati|ferma|stop)\b/.test(s)){
       if(act.lie) setLie(false); if(act.bath) setBath(false); if(act.feather) setFeather(false);
