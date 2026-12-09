@@ -1720,6 +1720,16 @@ function eduQs(topic){
   // ---- Forme: robottino, gattino e principessa. Usano lo stesso scheletro, quindi le animazioni restano ----
   let skinParts=[]; // zampette anteriori degli animaletti, mosse da applyPose
   const BODY_KEEP=new Set([eyeL,eyeR,mOpen,mSmile,mSad,mO,plumb]);
+  const outlineMaterial=new THREE.MeshBasicMaterial({color:0x111111,side:THREE.BackSide,depthWrite:false,toneMapped:false}); let outlinePairs=[];
+  function rebuildCharacterOutline(){
+    outlinePairs.forEach(p=>{ if(p.line.parent) p.line.parent.remove(p.line); }); outlinePairs=[];
+    [head,torso,armL,armR,...legs].forEach(root=>root.traverse(m=>{
+      if(!m.isMesh||m.userData.outlineClone||BODY_KEEP.has(m)||m.material===visor||m.material===animalEyeBlack||m.material===cyan) return;
+      const line=new THREE.Mesh(m.geometry,outlineMaterial); line.position.copy(m.position); line.quaternion.copy(m.quaternion); line.scale.copy(m.scale).multiplyScalar(1.018); line.visible=m.visible; line.userData.outlineClone=true; line.renderOrder=m.renderOrder+1; line.frustumCulled=m.frustumCulled;
+      m.parent.add(line); outlinePairs.push({source:m,line});
+    }));
+  }
+  function syncCharacterOutline(){ outlinePairs.forEach(p=>{ if(!p.source.parent){ if(p.line.parent) p.line.parent.remove(p.line); return; } p.line.position.copy(p.source.position); p.line.quaternion.copy(p.source.quaternion); p.line.scale.copy(p.source.scale).multiplyScalar(1.018); p.line.visible=p.source.visible; }); }
   const ACC_LIST=Object.values(ACC);
   function setBody(g,vis){ g.children.forEach(c=>{ if(BODY_KEEP.has(c)||c.userData.skin) return; if(c.isMesh) c.visible=vis; else if(c.isGroup&&c!==bag&&!ACC_LIST.includes(c)) setBody(c,vis); }); }
   function setTorsoOnly(vis){ torso.children.forEach(c=>{ if(c.isMesh&&!BODY_KEEP.has(c)&&!c.userData.skin) c.visible=vis; }); }
@@ -1834,6 +1844,7 @@ function eduQs(topic){
       default:
         silver.map=robotSoftTex; silverDark.map=robotSoftTex; [silver,silverDark].forEach(m=>m.needsUpdate=true); applyChar(activeChar());
     }
+    rebuildCharacterOutline();
   }
   const initialChar=activeChar(), initialSkin=initialChar.skin||(initialChar.id==='classico'?'robot':LS.get('robottino.skin','robot')); if(initialChar.preset) LS.set('robottino.skin',initialSkin); applySkin(initialSkin);
   // ---- Fasce d'età (3-6 e 6-8), parole adatte ai bambini, emozioni e azioni guidate dall'IA ----
@@ -2311,7 +2322,7 @@ cam.lookAt(cx,ly+(2.35-ly)*camCloseT,-k*0.6);
     if(act.feather){ laugh=Math.max(0,laugh-dt*0.035); }
     torso.position.x=laugh*Math.sin(t*45)*0.04; const moodHeadTilt=!calm?((mood.react&&performance.now()<mood.react.until&&mood.react.k==='perplesso')?0.16:(mood.listen?0.08:0)):0; head.rotation.z=laugh*Math.sin(t*38)*0.12+moodHeadTilt;
     if(laugh>0.15 && t-lastSay>1.8){ lastSay=t; say3(laugh>0.8?'Ahahahah, non ce la faccio più, ancora!':laugh>0.5?'Ahahah, mi fai il solletico!':'Hihihi, dai!'); }
-    renderer.render(scene,cam);
+    syncCharacterOutline(); renderer.render(scene,cam);
     requestAnimationFrame(loop);
   }
   loop();
