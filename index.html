@@ -795,7 +795,7 @@ let animalPaws=[];let pawWobble=[0,0],pawBobY=[0,0];
   const contBtn=document.getElementById('contBtn');
   const VOICE_DUPLICATE_WINDOW_MS=1400;
   let lastVoiceTranscript='', lastVoiceTranscriptAt=0, pendingVoiceFinal='', pendingVoiceInterim='', voiceFlushTimer=null;
-  const VOICE_FINALIZE_MS=1400;
+  const VOICE_FINALIZE_MS=2000;
   function isDuplicateVoiceTranscript(text){
     const clean=norm(text||'').replace(/[.,!?]+/g,' ').replace(/\s+/g,' ').trim();
     if(!clean) return true;
@@ -893,6 +893,7 @@ let animalPaws=[];let pawWobble=[0,0],pawBobY=[0,0];
   }
   function stopRec(){
     wantListen=false; clearTimeout(contRestartTimer); contRestartTimer=null; contRetryCount=0;
+    clearTimeout(voiceFlushTimer); voiceFlushTimer=null; pendingVoiceFinal=''; pendingVoiceInterim='';
     try{ if(rec) rec.stop(); }catch(e){}
     listening=false; mood.listen=false; updateMicUI();
   }
