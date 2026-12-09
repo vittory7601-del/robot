@@ -1720,13 +1720,13 @@ function eduQs(topic){
     const sph=(r,w,h)=>new THREE.SphereGeometry(r,w||16,h||12);
     switch(kind){
       case 'gattino': {
-        noMaps(); pal(0xffc78a,0xffa35c,0xffa35c);
-        const fur=F(0xffa35c), inner=F(0xffb3c7), nose=F(0xff6b8a), white=F(0xffffff);
-        [-0.38,0.38].forEach(x=>{ P(head,new THREE.ConeGeometry(0.22,0.5,16),fur,x,0.85,0); P(head,new THREE.ConeGeometry(0.12,0.3,12),inner,x,0.85,0.05); });
-        P(head,sph(0.07,12,10),nose,0,-0.12,0.6);
-        [-1,1].forEach(sd=>[-0.05,-0.15,-0.25].forEach(y=>P(head,new THREE.CylinderGeometry(0.012,0.012,0.7,6),white,sd*0.6,y-0.05,0.56,0,sd*(Math.PI/2))));
-        const tailCurve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,-0.5,-0.6),new THREE.Vector3(0.5,-1.3,-1.2),new THREE.Vector3(0.2,-0.2,-1.7));
-        const tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,24,0.12,10,false),fur); tail.userData.skin=true; torso.add(tail); skinParts.push({parent:torso,m:tail});
+        noMaps(); pal(0xffc78a,0xffa35c,0xffa35c); head.scale.set(1.12,1.1,1.08); torso.scale.set(1.02,1.05,1);
+        const fur=F(0xffa35c), inner=F(0xffb3c7), nose=F(0xff6b8a), white=F(0xffffff), cream=F(0xfff0f5);
+        [-0.42,0.42].forEach(x=>{ const s=x<0?1:-1; P(head,sph(0.26,18,14),fur,x,0.78,0.05,0,s*0.22).scale.set(1,1.15,0.55); P(head,sph(0.15,14,12),inner,x,0.76,0.2,0,s*0.22).scale.set(1,1.15,0.5); });
+        P(head,sph(0.3,18,14),cream,0,-0.22,0.42).scale.set(1.25,0.7,0.55); P(head,sph(0.06,12,10),nose,0,-0.1,0.62).scale.set(1.3,0.8,0.7);
+        [-1,1].forEach(sd=>[-0.08,-0.18,-0.28].forEach((y,i)=>P(head,new THREE.CylinderGeometry(0.012,0.012,0.55,6),white,sd*0.55,y,0.6,0,sd*(Math.PI/2+(i-1)*0.2))));
+        const tailCurve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(0,-0.35,-0.55),new THREE.Vector3(0.75,-1.35,-1.05),new THREE.Vector3(1.05,0.1,-1.35)); P(torso,sph(0.62,18,14),fur,0,-0.38,0.32).scale.set(1.08,1.18,0.55); P(torso,sph(0.48,18,14),cream,0,-0.35,0.52).scale.set(1,1.1,0.42);
+        const tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,24,0.2,12,false),fur); tail.userData.skin=true; torso.add(tail); skinParts.push({parent:torso,m:tail}); const tip=new THREE.Mesh(sph(0.27,16,12),fur); tip.position.set(1.05,0.1,-1.35); tip.userData.skin=true; tip.castShadow=true; torso.add(tip); skinParts.push({parent:torso,m:tip});
         break; }
       case 'principessa': {
         applyChar(activeChar());
@@ -1738,19 +1738,19 @@ function eduQs(topic){
         setTorsoOnly(false); legs.forEach(l=>setBody(l,false));
         break; }
       case 'orsetto': {
-        noMaps(); pal(0xb7825a,0x9a6640,0x7a4e2e);
-        [-0.55,0.55].forEach(x=>{ P(head,sph(0.22),F(0x9a6640),x,0.72,0); P(head,sph(0.11,12,10),F(0xe8c39e),x,0.72,0.08); });
-        P(head,sph(0.4,20,14),F(0xe8c39e),0,-0.25,0.35).scale.set(1,0.75,0.6);
-        P(head,sph(0.1,12,10),F(0x3b2a20),0,-0.12,0.72);
-        P(torso,sph(0.55,18,14),F(0xe8c39e),0,-0.2,0.5).scale.set(1,1.1,0.4);
-        P(torso,sph(0.16,12,10),F(0x9a6640),0,-0.9,-0.7);
+        noMaps(); pal(0xb7825a,0x9a6640,0x7a4e2e); head.scale.set(1.14,1.1,1.08); torso.scale.set(1.08,1.04,1.05);
+        [-0.58,0.58].forEach(x=>{ P(head,sph(0.26,18,14),F(0x9a6640),x,0.68,0); P(head,sph(0.15,14,12),F(0xe8c39e),x,0.68,0.18); });
+        P(head,sph(0.46,20,16),F(0xe8c39e),0,-0.22,0.32).scale.set(1.15,0.9,0.6);
+        P(head,sph(0.11,12,10),F(0x3b2a20),0,-0.08,0.7).scale.set(1.35,0.85,0.7);
+        P(torso,sph(0.62,20,16),F(0xe8c39e),0,-0.22,0.48).scale.set(1.05,1.15,0.42);
+        P(torso,sph(0.2,14,12),F(0x9a6640),0,-0.85,-0.72);
         break; }
       case 'coniglietto': {
-        noMaps(); pal(0xffffff,0xffe1ea,0xf0d0dd);
-        [-0.3,0.3].forEach(x=>{ P(head,new THREE.CylinderGeometry(0.2,0.24,1.2,16),F(0xffffff),x,1.1,0); P(head,new THREE.CylinderGeometry(0.11,0.13,1.05,14),F(0xffb3c7),x,1.1,0.06); });
-        P(head,sph(0.09,12,10),F(0xff7fa8),0,-0.12,0.66);
+        noMaps(); pal(0xffffff,0xffe1ea,0xf0d0dd); head.scale.set(1.12,1.12,1.1); torso.scale.set(1.06,1.04,1.06);
+        [-0.3,0.3].forEach(x=>{ const s=x<0?1:-1; P(head,new THREE.CapsuleGeometry(0.19,0.85,6,14),F(0xffffff),x,1.05,0,0,s*0.12); P(head,new THREE.CapsuleGeometry(0.1,0.7,6,12),F(0xffb3c7),x,1.02,0.14,0,s*0.12); });
+        P(head,sph(0.32,18,14),F(0xffe1ea),0,-0.26,0.38).scale.set(1.2,0.65,0.55); P(head,sph(0.09,12,10),F(0xff7fa8),0,-0.1,0.68).scale.set(1.3,0.8,0.7);
         [-0.05,0.05].forEach(x=>P(head,new THREE.BoxGeometry(0.09,0.14,0.05),F(0xffffff),x,-0.24,0.68));
-        P(torso,sph(0.22,14,12),F(0xffffff),0,-0.7,-0.75);
+        P(torso,sph(0.28,16,12),F(0xffffff),0,-0.65,-0.78); P(torso,sph(0.55,18,14),F(0xffe1ea),0,-0.3,0.4).scale.set(1,1.05,0.45);
         break; }
       case 'unicorno': {
         noMaps(); pal(0xf3e8ff,0xffd6f5,0xd9b8ff);
