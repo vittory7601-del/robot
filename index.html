@@ -226,7 +226,7 @@ let camCloseT=0;
   const foot=M({color:0x11181e,metalness:.2,roughness:.4});
   const visor=M({color:0x1b2a4a,metalness:0,roughness:.1});
   const cyan=new THREE.MeshStandardMaterial({color:0x4fe3ff,emissive:0x4fe3ff,emissiveIntensity:1.6,roughness:.3});
-  const sole=new THREE.MeshStandardMaterial({color:0x4fe3ff,emissive:0x4fe3ff,emissiveIntensity:1.2,roughness:.4});
+  const animalEyeBlack=new THREE.MeshStandardMaterial({color:0x111111,emissive:0x000000,emissiveIntensity:0,roughness:.35,metalness:0});const sole=new THREE.MeshStandardMaterial({color:0x4fe3ff,emissive:0x4fe3ff,emissiveIntensity:1.2,roughness:.4});
   const scarf=M({color:0xff7aa2,metalness:0,roughness:.45});
   const gold=M({color:0xffe27a,emissive:0xb88f00,emissiveIntensity:.3,metalness:0,roughness:.25});
   const blue=M({color:0x7ec8ff,metalness:0,roughness:.35});
@@ -1489,7 +1489,7 @@ function eduQs(topic){
     mO.visible=quiet&&(r==='sorpreso'||r==='perplesso');
   }
   // ---- Occhi: sbattono ogni tanto, si stringono se è contento, si allargano se è sorpreso ----
-  function applyEyes(t){
+  function applyEyes(t){const isAnimalEye=['gattino','orsetto','coniglietto'].includes(LS.get('robottino.skin','robot'))||['gattino','orsetto','coniglietto'].includes(LS.get('robottino.char','classico'));eyeL.material=isAnimalEye?animalEyeBlack:cyan;eyeR.material=isAnimalEye?animalEyeBlack:cyan;
     const now=performance.now();
     const r=mood.react&&now<mood.react.until?mood.react.k:null;
     let sx=1, sy=1, rz=0, py=0.06;
