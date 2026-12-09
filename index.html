@@ -208,17 +208,17 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     pm.dispose();
   })();
 
-  scene.add(new THREE.HemisphereLight(0xffffff,0x8fb8d6,.6));
-  const key=new THREE.DirectionalLight(0xffffff,1.4); key.position.set(3,7,6); key.castShadow=true;
+  scene.add(new THREE.HemisphereLight(0xfff3df,0xd9b28c,.75));
+  const key=new THREE.DirectionalLight(0xffe3b8,1.4); key.position.set(3,7,6); key.castShadow=true;
   key.shadow.mapSize.set(1024,1024); key.shadow.bias=-0.0008; scene.add(key);
-  const rim=new THREE.DirectionalLight(0xbfe9ff,.9); rim.position.set(-4,4,-5); scene.add(rim);
+  const rim=new THREE.DirectionalLight(0xbfe9ff,.9); rim.position.set(-4,4,-5); scene.add(rim); const faceFill=new THREE.DirectionalLight(0xffe9c9,.55); faceFill.position.set(0,2.5,6); scene.add(faceFill);
 
   // Materiali (colori del disegno originale)
   const M=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:.4,metalness:0},o));
-  const silver=M({color:0xdff3ff,metalness:0,roughness:.25});
-  const silverDark=M({color:0xa9d4f0,metalness:0,roughness:.3});
+  const silver=M({color:0xdff3ff,metalness:.35,roughness:.18});
+  const silverDark=M({color:0xa9d4f0,metalness:.3,roughness:.22});
   const dark=M({color:0x3b4a7a,metalness:0,roughness:.35});
-  const joint=M({color:0x6b7fb0,metalness:0,roughness:.35});
+  const joint=M({color:0x6b7fb0,metalness:.25,roughness:.4});
   const foot=M({color:0x11181e,metalness:.2,roughness:.4});
   const visor=M({color:0x1b2a4a,metalness:0,roughness:.1});
   const cyan=new THREE.MeshStandardMaterial({color:0x4fe3ff,emissive:0x4fe3ff,emissiveIntensity:1.6,roughness:.3});
@@ -331,7 +331,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     const drop=0.88-(0.44*Math.cos(legTh)+0.44*Math.cos(legTh-legKn));
     robot.position.y=baseY-p.salto*0.01-drop; robot.position.x=baseX; robot.position.z=0; robot.rotation.z=baseRZ;
   }
-  function startMove(id){ kickFx(id);
+  function startMove(id){ mood.react={k:'contento',until:performance.now()+1800}; kickFx(id);
     const m=LIB.find(x=>x.id===id); if(!m) return false;
     const from=Object.assign({},now);
     const seq=[{t:0,p:from}].concat(m.steps.map(([t,p])=>({t,p:clampPose(p)}))).concat([{t:1,p:Object.assign({},BASE)}]);
@@ -762,7 +762,7 @@ const LIB=[{"id": "saluto", "label": "Saluto", "group": "Saluti", "phrase": "Cia
     if(quizI>=0) return quizAnswer(s);
     // Le domande informative non devono attivare azioni solo perché
     // contengono parole come "palla", "bagno" o "storia".
-    if(/^(cosa|come|quando|dove|chi|quanto|quanta|dimmi|spiegami|puoi|mi dici|mi spieghi|cosa fa|cosa e|cos'e|che cos'e|come si|come fai|dimmi cosa|mi dici cosa|puoi dirmi)$/.test(s))return say3(nextConfirmPhrase());const infoQuestion=/\b(come|cosa|che cos\w*|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta|perche)\b/.test(s)||/^(mi dici|mi spieghi|sai dirmi|puoi dirmi|puoi spiegarmi)\b/.test(s);
+    if(/^(cosa|come|quando|dove|chi|quanto|quanta|dimmi|spiegami|puoi|mi dici|mi spieghi|cosa fa|cosa e|cos'e|che cos'e|come si|come fai|dimmi cosa|mi dici cosa|puoi dirmi)$/.test(s))mood.react={k:'perplesso',until:performance.now()+2200};return say3(nextConfirmPhrase());const infoQuestion=/\b(come|cosa|che cos\w*|quale|quali|quando|dove|chi|quanti|quante|quanto|quanta|perche)\b/.test(s)||/^(mi dici|mi spieghi|sai dirmi|puoi dirmi|puoi spiegarmi)\b/.test(s);
     if(infoQuestion) return aiAsk(raw);
     if(/\b(basta|alzati|svegliati|ferma|stop)\b/.test(s)){
       if(act.lie) setLie(false); if(act.bath) setBath(false); if(act.feather) setFeather(false);
@@ -1454,12 +1454,12 @@ function eduQs(topic){
     const now=performance.now();
     const talking=now<mood.talk;
     const r=mood.react&&now<mood.react.until?mood.react.k:null;
-    if(talking){ head.rotation.x+=Math.sin(t*14)*0.04; cyan.emissiveIntensity=1.2+0.9*Math.abs(Math.sin(t*10)); }
+    if(talking){ head.rotation.x+=Math.sin(t*5)*0.035; armR.rotation.z+=0.12+Math.sin(t*3)*0.07; armL.rotation.z-=0.06+Math.sin(t*2.6)*0.05; cyan.emissiveIntensity=1.2+0.9*Math.abs(Math.sin(t*10)); }
     if(r==='contento'){ head.rotation.x-=0.06+Math.sin(t*6)*0.03; plumb.material.emissiveIntensity=1.8; }
     else if(r==='triste'){ head.rotation.x+=0.18; plumb.material.emissiveIntensity=0.4; }
-    else if(r==='sorpreso'){ head.rotation.x-=0.18; plumb.material.emissiveIntensity=2.2; }
+    else if(r==='sorpreso'){ head.rotation.x-=0.18; plumb.material.emissiveIntensity=2.2; } else if(r==='perplesso'){ head.rotation.z+=0.16; head.rotation.x-=0.05; plumb.material.emissiveIntensity=1.4; }
     else if(mood.think){ head.rotation.x+=0.12; plumb.material.emissiveIntensity=1.2+Math.abs(Math.sin(t*4)); }
-    else if(mood.listen){ head.rotation.x-=0.1; plumb.material.emissiveIntensity=1.6; if(!talking) cyan.emissiveIntensity=2.2; }
+    else if(mood.listen){ head.rotation.x-=0.1+Math.sin(t*2.2)*0.02; head.rotation.z+=0.08; plumb.material.emissiveIntensity=1.6; if(!talking) cyan.emissiveIntensity=2.2; }
     else if(!talking) plumb.material.emissiveIntensity=0.8;
   }
   // ---- Bocca: si muove a ogni parola e cambia con l'espressione (sorriso, tristezza, stupore) ----
@@ -1469,18 +1469,18 @@ function eduQs(topic){
   const mSad=new THREE.Mesh(new THREE.TubeGeometry(mkCurve(-0.34,-0.18,-0.34),20,0.035,8,false),cyan); mSad.visible=false; head.add(mSad);
   const mOpen=new THREE.Mesh(new THREE.SphereGeometry(0.1,16,12),cyan); mOpen.scale.set(1.2,1,0.4); mOpen.position.set(0,-0.27,0.57); mOpen.visible=false; head.add(mOpen);
   const mO=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.025,10,20),cyan); mO.position.set(0,-0.27,0.57); mO.visible=false; head.add(mO);
-  function applyMouth(t){
+  let mouthOpenS=0;function applyMouth(t){
     const now=performance.now(), talking=now<mood.talk;
     const r=mood.react&&now<mood.react.until?mood.react.k:null;
     if(talking){
       let open=0.25+0.75*Math.max(0,Math.sin(t*16));
       if(now-mood.word<180) open=1;
-      mOpen.visible=true; mOpen.scale.y=0.2+0.9*open;
+      mOpen.visible=true; mouthOpenS+=(open-mouthOpenS)*0.35;mOpen.scale.y=0.2+0.9*mouthOpenS;
     } else mOpen.visible=false;
     const quiet=!talking;
     mSmile.visible=quiet&&r!=='triste'&&r!=='sorpreso';
     mSad.visible=quiet&&r==='triste';
-    mO.visible=quiet&&r==='sorpreso';
+    mO.visible=quiet&&(r==='sorpreso'||r==='perplesso');
   }
   // ---- Occhi: sbattono ogni tanto, si stringono se è contento, si allargano se è sorpreso ----
   function applyEyes(t){
@@ -1489,7 +1489,7 @@ function eduQs(topic){
     let sx=1, sy=1, rz=0, py=0.06;
     if(r==='contento'){ sy=0.7; }
     else if(r==='triste'){ sy=0.9; rz=0.25; }
-    else if(r==='sorpreso'){ sx=1.1; sy=1.35; }
+    else if(r==='sorpreso'){ sx=1.1; sy=1.35; } else if(r==='perplesso'){ sx=1.05; sy=1.15; rz=0.12; }
     else if(mood.think){ py=0.09; }
     else if(mood.listen){ sx=1.08; sy=1.1; }
     if((t%3.7)<0.12) sy=0.12;
