@@ -1641,7 +1641,10 @@ function eduQs(topic){
     {id:'classico',name:'Robottino',body:0xdff3ff,accent:0x7ec8ff,joint:0x6b7fb0,visor:0x1b2a4a,light:0x4fe3ff,scarf:0xff7aa2,persona:'allegro',preset:true},
     {id:'rosa',name:'Robottino rosa',body:0xffe3ef,accent:0xff9ccd,joint:0xb35a86,visor:0x3a1f35,light:0xffc2e0,scarf:0xffffff,persona:'dolce',preset:true},
     {id:'verde',name:'Robottino verde',body:0xe2ffe8,accent:0x7de3a0,joint:0x3f8f5f,visor:0x12301e,light:0x9dffb5,scarf:0xffd166,persona:'coraggioso',preset:true},
-    {id:'oro',name:'Robottino oro',body:0xfff3c4,accent:0xffd84d,joint:0x9a7b2f,visor:0x2a2008,light:0xffe27a,scarf:0xe0522a,persona:'pigro',preset:true}
+    {id:'oro',name:'Robottino oro',body:0xfff3c4,accent:0xffd84d,joint:0x9a7b2f,visor:0x2a2008,light:0xffe27a,scarf:0xe0522a,persona:'pigro',preset:true},
+    {id:'gattino',name:'Gattino',body:0xffc78a,accent:0xffa35c,joint:0xffa35c,visor:0x3a2417,light:0x4fe3ff,scarf:0xff7aa2,persona:'dolce',skin:'gattino',preset:true},
+  {id:'orsetto',name:'Orsetto',body:0xb7825a,accent:0x9a6640,joint:0x7a4e2e,visor:0x2e1c10,light:0xffd84d,scarf:0xff7aa2,persona:'dolce',skin:'orsetto',preset:true},
+  {id:'coniglietto',name:'Coniglietto',body:0xffffff,accent:0xffe1ea,joint:0xf0d0dd,visor:0x5a3a46,light:0xff9ccd,scarf:0xff7aa2,persona:'allegro',skin:'coniglietto',preset:true}
   ];
   const PERSONAS={allegro:{pitch:1.15,rate:1.1},dolce:{pitch:1.25,rate:0.95},coraggioso:{pitch:0.85,rate:1.0},pigro:{pitch:1.0,rate:0.8}};
   const hexOf=n=>'#'+n.toString(16).padStart(6,'0');
@@ -1655,7 +1658,7 @@ function eduQs(topic){
     persona=PERSONAS[c.persona]||PERSONAS.allegro;
   }
   function activeChar(){ const id=LS.get('robottino.char','classico'); return allChars().find(c=>c.id===id)||PRESETS[0]; }
-  function useChar(c){ LS.set('robottino.char',c.id); applyChar(c); say3('Ciao, sono '+c.name+'!'); }
+  function useChar(c){ LS.set('robottino.char',c.id); applyChar(c); if(c.skin){ LS.set('robottino.skin',c.skin); applySkin(c.skin); } say3('Ciao, sono '+c.name+'!'); }
   function charFromForm(id){
     const v=k=>numOf(document.getElementById('c_'+k).value);
     return {id,name:document.getElementById('cName').value.trim()||'Il mio robottino',body:v('body'),accent:v('accent'),joint:v('joint'),visor:v('visor'),light:v('light'),scarf:v('scarf'),persona:document.getElementById('cPers').value};
@@ -1746,6 +1749,7 @@ function eduQs(topic){
         noMaps(); pal(0xffffff,0xffe1ea,0xf0d0dd);
         [-0.3,0.3].forEach(x=>{ P(head,new THREE.CylinderGeometry(0.2,0.24,1.2,16),F(0xffffff),x,1.1,0); P(head,new THREE.CylinderGeometry(0.11,0.13,1.05,14),F(0xffb3c7),x,1.1,0.06); });
         P(head,sph(0.09,12,10),F(0xff7fa8),0,-0.12,0.66);
+        [-0.05,0.05].forEach(x=>P(head,new THREE.BoxGeometry(0.07,0.1,0.03),F(0xffffff),x,-0.2,0.62));
         P(torso,sph(0.22,14,12),F(0xffffff),0,-0.7,-0.75);
         break; }
       case 'unicorno': {
