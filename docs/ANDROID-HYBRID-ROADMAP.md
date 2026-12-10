@@ -35,13 +35,20 @@ Usare il Samsung Galaxy A15 come dispositivo principale. L'app deve mantenere il
 
 ## Fasi di implementazione
 
-1. Audit e protezione: lavorare su questo branch, non direttamente su main; mantenere i backup esistenti.
-2. Offline-first PWA: manifest, service worker con cache versionata degli asset e schermata chiara dello stato offline. Testare aggiornamenti e pulizia cache.
+1. Audit e protezione: completato. Lavoro isolato nel branch feature/android-hybrid-local; main e backup non modificati.
+2. Offline-first PWA: prima implementazione completata nel branch. Aggiunti manifest, icona SVG, service worker con cache versionata e indicatore online/offline. Collaudo reale su Android ancora da eseguire; offline disponibile solo dopo il primo caricamento online riuscito.
 3. Persistenza: mantenere compatibilità con i dati localStorage; introdurre IndexedDB solo per dati più grandi e backup/esportazione.
 4. Fallback IA: separare il router delle richieste; se Gemini non è configurato o non risponde, rispondere con capacità locali senza mostrare errori tecnici.
 5. Voce Android: distinguere sintesi vocale (output) e riconoscimento (input); indicare chiaramente quando il riconoscimento richiede rete e offrire input testuale.
 6. Modello locale opzionale: prototipo isolato e misurazione di RAM, temperatura, batteria e latenza prima di integrarlo.
 7. Collaudo: Chrome Android, installazione PWA, avvio offline, riapertura, aggiornamento e recupero dei dati.
+
+## Stato della prima implementazione
+
+- Aggiunti sw.js, manifest.webmanifest e icon.svg.
+- index.html registra il service worker e mostra lo stato della connessione.
+- Non è stata modificata la chat IA né è stato introdotto un modello generativo locale.
+- Il collaudo sul Galaxy A15 è ancora necessario prima di unire le modifiche in main.
 
 ## Criteri di accettazione
 
