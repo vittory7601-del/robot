@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Robottino 3D",
+  "short_name": "Robottino",
+  "description": "Il tuo compagno 3D interattivo.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eaf6fc",
+  "theme_color": "#a9d6ef",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

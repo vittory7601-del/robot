@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Robottino 3D - Solo Robottino</title>
+<meta name="theme-color" content="#a9d6ef">
+<meta name="description" content="Robottino 3D interattivo, con funzioni locali e modalità offline.">
+<link rel="manifest" href="./manifest.webmanifest">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#a9d6ef,#eaf6fc);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #wrap{position:fixed;inset:0}
@@ -2901,5 +2904,34 @@ cam.lookAt(cx,ly+(2.35-ly)*camCloseT,-k*0.6);
   loop();
 })();
 </script>
+
+<script>
+/* Robottino Android: indicatore rete e registrazione offline PWA. */
+(function(){
+  function showNetworkState(){
+    let badge=document.getElementById('robottinoNetworkState');
+    if(!badge){
+      badge=document.createElement('div');
+      badge.id='robottinoNetworkState';
+      badge.setAttribute('role','status');
+      badge.style.cssText='position:fixed;top:58px;right:12px;z-index:30;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.92);color:#36516b;font:700 12px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.12);pointer-events:none';
+      document.body.appendChild(badge);
+    }
+    badge.textContent=navigator.onLine?'Locale pronto':'Offline · funzioni locali';
+    badge.style.background=navigator.onLine?'rgba(255,255,255,.92)':'rgba(255,235,205,.96)';
+  }
+  window.addEventListener('online',showNetworkState);
+  window.addEventListener('offline',showNetworkState);
+  showNetworkState();
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(err){
+        console.warn('Robottino: registrazione offline non riuscita',err);
+      });
+    });
+  }
+})();
+</script>
+
 </body>
 </html>
