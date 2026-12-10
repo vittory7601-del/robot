@@ -2776,7 +2776,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
     });
     frames.sort((a,b)=>a.time-b.time);
     const unique=frames.filter((f,i)=>i===0||f.time>frames[i-1].time);
-    const finalPose={};Object.keys(unique[unique.length-1].pose).forEach(ch=>finalPose[ch]=0);
+    const finalPose={};unique.forEach(frame=>Object.keys(frame.pose).forEach(ch=>finalPose[ch]=0));
     unique.push({time:duration,pose:Object.keys(finalPose).length?finalPose:{'armR.z':0}});
     return {format:'robottino-animation-v1',name:String(m.label||m.id||('Movimento '+(index+1))).slice(0,60),duration,loop:false,keyframes:unique};
   }
@@ -2789,7 +2789,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
       const data=JSON.parse(await f.text());
       if(Array.isArray(data)&&data.length&&data.every(x=>x&&Array.isArray(x.steps)))stageRobotImport(convertLegacyRobotLibrary(data),f.name+' (convertita)');
       else if(data&&data.format==='robottino-legacy-moves-v1'&&Array.isArray(data.moves))stageRobotImport(convertLegacyRobotLibrary(data.moves),f.name+' (convertita)');
-      if(data&&data.format==='robottino-animation-library-v1'&&Array.isArray(data.animations))stageRobotImport(data.animations,f.name);
+      else if(data&&data.format==='robottino-animation-library-v1'&&Array.isArray(data.animations))stageRobotImport(data.animations,f.name);
       else if(data&&data.format==='robottino-animation-v1')stageRobotImport([data],f.name);
       else throw new Error('Formato non riconosciuto. Usa un file animazione v1 o un backup libreria v1.');
     }catch(err){clearPendingRobotImport();animStatus.textContent='Importazione non riuscita: '+(err&&err.message?err.message:'errore JSON');}
