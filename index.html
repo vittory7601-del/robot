@@ -177,7 +177,7 @@ body.hideAll #wrap{inset:0}
 <div id="parPanel"><div class="eduCard"><div class="eduHead"><b>👨‍👩‍👧 Genitori</b><button id="parClose" type="button">✕</button></div><div id="parBody"></div></div></div>
 
 <div id="roomPanel"><div class="eduCard"><div class="eduHead"><b>🏠 Stanze</b><button id="roomClose" type="button">✕</button></div><div id="roomBody"></div></div></div>
-<div id="aiPanel"><div id="aiBody"><div class="eduHead"><b>🤖 IA e sensori</b><button id="aiClose" type="button">✕</button></div><p class="aiMeta">Scegli come vuoi interagire con Robottino. Puoi usare soltanto il microfono: la fotocamera resta spenta.</p><div id="aiConnStatus" class="aiStatus" aria-live="polite"></div><button class="aiMode" id="aiMicMode" type="button">🎤 SOLO MICROFONO<br><span class="aiMeta">Conversazione e comandi vocali, senza fotocamera.</span></button><button class="aiMode" id="aiBothMode" type="button">📷 VOCE + TELECAMERA<br><span class="aiMeta">Ascolta e osserva quando la fotocamera è autorizzata e attivata.</span></button><div class="aiStatus" id="aiSensorStatus" aria-live="polite"></div><label class="aiMode" style="display:flex;align-items:center;gap:10px"><input id="aiAutoAnimations" type="checkbox" checked style="width:22px;height:22px"> <span><b>✨ Animazioni automatiche</b><br><span class="aiMeta">Robottino reagisce quando ascolta, pensa e risponde.</span></span></label><div class="eduBar"><button id="aiStartMic" type="button">🎤 Attiva ascolto</button><button id="aiStopMic" type="button">⏹ Ferma microfono</button><button id="aiStartCam" type="button">📷 Attiva fotocamera</button><button id="aiStopCam" type="button">Spegni fotocamera</button></div><p class="aiMeta">La chat IA richiede una chiave configurata da un genitore. Microfono e fotocamera richiedono anche il permesso del browser. La modalità scelta viene ricordata su questo dispositivo, ma i sensori non si riattivano da soli quando riapri la pagina.</p><div class="eduBar"><button id="aiSettings" type="button">⚙️ Configura IA</button><button id="aiClearSit" type="button">🧹 Azzera memoria situazioni</button></div></div></div>
+<div id="aiPanel"><div id="aiBody"><div class="eduHead"><b>🤖 IA e sensori</b><button id="aiClose" type="button">✕</button></div><p class="aiMeta">Scegli come vuoi interagire con Robottino. Puoi usare soltanto il microfono: la fotocamera resta spenta.</p><div id="aiConnStatus" class="aiStatus" aria-live="polite"></div><button class="aiMode" id="aiMicMode" type="button">🎤 SOLO MICROFONO<br><span class="aiMeta">Conversazione e comandi vocali, senza fotocamera.</span></button><button class="aiMode" id="aiBothMode" type="button">📷 VOCE + TELECAMERA<br><span class="aiMeta">Ascolta e osserva quando la fotocamera è autorizzata e attivata.</span></button><div class="aiStatus" id="aiSensorStatus" aria-live="polite"></div><label class="aiMode" style="display:flex;align-items:center;gap:10px"><input id="aiAutoAnimations" type="checkbox" checked style="width:22px;height:22px"> <span><b>✨ Animazioni automatiche</b><br><span class="aiMeta">Robottino reagisce quando ascolta, pensa e risponde.</span></span></label><div class="eduBar"><button id="aiStartMic" type="button">🎤 Attiva ascolto</button><button id="aiStopMic" type="button">⏹ Ferma microfono</button><button id="aiStartCam" type="button">📷 Attiva fotocamera</button><button id="aiStopCam" type="button">Spegni fotocamera</button></div><p class="aiMeta">La chat IA richiede il proxy configurato da un genitore. Microfono e fotocamera richiedono anche il permesso del browser. La modalità scelta viene ricordata su questo dispositivo, ma i sensori non si riattivano da soli quando riapri la pagina.</p><div class="eduBar"><button id="aiSettings" type="button">⚙️ Configura IA</button><button id="aiClearSit" type="button">🧹 Azzera memoria situazioni</button></div></div></div>
 <div id="animPanel"><div id="animBody"><div class="eduHead"><b>🎞 Libreria animazioni</b><button id="animClose" type="button">✕</button></div><p class="animHint">Aggiungi movimenti personalizzati per i giunti del Robottino. Puoi importare un'animazione JSON oppure ripristinare una libreria salvata in precedenza.</p><label class="animHint" for="animFile"><b>Importa animazione o backup JSON</b></label><input id="animFile" type="file" accept=".json,application/json"><div id="animImportReview" class="animHint" aria-live="polite"></div><div id="animStatus" class="animHint" aria-live="polite">Nuova raccolta pronta: 11 movimenti già disponibili. Puoi provarli e aggiungerne altri via JSON.</div><div id="animList"></div><label class="animHint" for="animGenDesc"><b>Genera un gesto con l'IA (Fase 4)</b></label>
 <input id="animGenDesc" type="text" placeholder="es. saluto con entrambe le mani" style="width:100%;padding:10px;border:1px solid #ccd;border-radius:10px;box-sizing:border-box;margin:6px 0">
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button id="animStop">⏹ Ferma anteprima</button><button id="animGenerate" class="primary" type="button">✨ Genera con IA</button><button id="animTemplate" class="primary">⬇ Scarica modello JSON</button><button id="animBackup">📦 Esporta libreria</button></div><p class="animHint">Formato attuale: JSON <b>robottino-animation-v1</b>, con fotogrammi e angoli dei giunti. I file GLB/GLTF contengono spesso uno scheletro diverso: per importarli direttamente servirà un convertitore/adattatore, che non è ancora attivo. Conserva periodicamente un backup della libreria.</p></div></div>
@@ -1039,7 +1039,7 @@ let animalPaws=[],animalArms=[];let pawWobble=[0,0],pawBobY=[0,0];
   function saveStars(){ try{ localStorage.setItem('robottino.stars.3d',stars); }catch(e){} const b=document.getElementById('bStars'); if(b) b.textContent='⭐ '+stars; }
   function addStar(){ stars++; saveStars(); checkBadges(); }
   function longSay(t){ t=safeText(t); const spoken=speakIt(t); const c=document.getElementById('cap'); c.textContent=t; c.classList.add('show'); clearTimeout(longSay.t); longSay.t=setTimeout(()=>c.classList.remove('show'),Math.max(4000,t.length*70)); return spoken; }
-  // Chat IA (chiave inserita dal genitore, salvata solo su questo dispositivo)
+  // Chat IA tramite proxy protetto; la chiave del provider resta sul server.
   let chatQueue=Promise.resolve(), chatEpoch=0, chatAbort=null;
   let chatHist=[{role:'system',content:'Sei Robottino, un robottino amichevole per bambini. Rispondi in italiano, in modo breve (2-3 frasi), semplice e gentile.'}];
   const CHAT_MEMORY_KEY='robottino.chatHistory';
@@ -1285,7 +1285,7 @@ let animalPaws=[],animalArms=[];let pawWobble=[0,0],pawBobY=[0,0];
   }
   async function aiAskRaw(text){
     const key=aiAuthToken();
-    if(!key) return say3('Chiedi a un adulto di aprire il pannello genitori: lì si attiva la chat (proxy o chiave IA).');
+    if(!key) return say3('Chiedi a un adulto di configurare il proxy IA nel pannello genitori.');
     const qk=norm(text);if(qk===lastAiQuestion&&lastAiAnswer&&Date.now()-lastAiAt<60000)return longSay(nextRepeatPhrase()+lastAiAnswer);if(qk!==lastAiQuestion){lastAiQuestion=qk;lastAiAnswer='';}lastAiAt=Date.now();const epoch=chatEpoch;
     const task=chatQueue.then(()=>runAiChat(text,key,epoch));
     chatQueue=task.catch(()=>{});
@@ -1416,10 +1416,11 @@ function eduQs(topic){
   let robName=LS.get('robottino.name','');
   let ttsOn=memSetOn?LS.get('robottino.tts','1')==='1':true;
   let aiCfg=(function(){
-    const proxyOn=(function(){try{return localStorage.getItem('robottino.proxyMode')==='1';}catch(e){return false;}})();
-    const proxyUrl=(function(){try{return localStorage.getItem('robottino.proxyUrl')||'';}catch(e){return '';}})();
-    const url=proxyOn&&proxyUrl?proxyUrl:LS.get('robottino.url','https://api.openai.com/v1');
-    return {url:url, model:LS.get('robottino.model','gpt-4o-mini')};
+    const proxyUrl=LS.get('robottino.proxyUrl','');
+    const savedModel=LS.get('robottino.model','gemini-3.5-flash-lite');
+    const model=String(savedModel).startsWith('gemini-')?savedModel:'gemini-3.5-flash-lite';
+    if(model!==savedModel) LS.set('robottino.model',model);
+    return {url:proxyUrl, model:model};
   })();
   let badges=JSON.parse(LS.get('robottino.badges','[]'));
   let counts=JSON.parse(LS.get('robottino.counts','{"sleep":0,"wash":0,"pat":0}'));
@@ -2195,9 +2196,9 @@ function eduQs(topic){
       +'<label class="eduY"><input type="checkbox" id="sCamAI"'+(LS.get('robottino.camAI','0')==='1'?' checked':'')+'> Il robottino può descrivere cosa vede (invia la foto all\'IA)</label>'+'<p class="eduMeta">Privacy fotocamera: si accende solo con un tocco, si spegne da sola dopo 2 minuti, le foto non vengono salvate e sono descritte solo se si tocca Descrivi.</p>'
       +'<label class="eduY"><input type="checkbox" id="sCalm"'+(calm?' checked':'')+'> Modalità calma: meno animazioni</label>'
       +'<label class="eduY"><input type="checkbox" id="sLite"'+(LS.get('robottino.lite','0')==='1'?' checked':'')+'> Grafica leggera (per telefoni lenti)</label>'
-      +'<details class="eduY"><summary>Informativa per i genitori</summary><p>I dati restano sul dispositivo: nome, fascia, punteggi e chiave. Le frasi della chat vengono inviate al servizio IA scelto. Il robottino non mostra pubblicità. Ci sono un limite di messaggi al giorno e un filtro di parole, ma non sono una protezione garantita.</p></details>'
+      +'<details class="eduY"><summary>Informativa per i genitori</summary><p>I dati restano sul dispositivo: nome, fascia, punteggi e impostazioni del proxy. Le frasi della chat vengono inviate al servizio IA scelto. Il robottino non mostra pubblicità. Ci sono un limite di messaggi al giorno e un filtro di parole, ma non sono una protezione garantita.</p></details>'
       +'<div class="eduBar"><button id="sSave" type="button">Inizia</button></div>'
-      +'<p class="eduMeta">Con il proxy le chiavi dei provider non stanno nel browser. Senza token/chiave la chat non risponde, ma i giochi funzionano.</p>';
+      +'<p class="eduMeta">La chiave Gemini resta sul server. Senza configurare il proxy, la chat IA non risponde, ma i giochi funzionano.</p>';
     // Provider bloccato su Gemini tramite proxy protetto.
     document.getElementById('sSave').addEventListener('click',()=>{
       const pv='gemini';
@@ -2398,7 +2399,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
   function msgsToday(){ return +LS.get('robottino.msgs.'+dayKey(),'0'); }
   async function aiAsk(text){
     if(BAD_WORDS.test(norm(text))) return say3('Questo argomento non fa per i bambini. Chiedi a mamma o papà!');
-    if(!aiAuthToken()) return say3('Chiedi a un adulto di configurare la chat IA (proxy o chiave).');
+    if(!aiAuthToken()) return say3('Chiedi a un adulto di configurare il proxy IA.');
     if(msgsToday()>=msgLimit()) return say3('Per oggi basta chiacchiere! Ci vediamo domani.');
     LS.set('robottino.msgs.'+dayKey(),String(msgsToday()+1));
     return aiAskRaw(text);
@@ -2439,7 +2440,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
   async function istTurn(userText){
     if(!ist.active||ist.busy) return;
     if(BAD_WORDS.test(norm(userText))) return say3('Questo argomento non fa per i bambini. Scegli un\'altra strada!');
-    if(!aiAuthToken()) return say3('Per inventare storie serve la chiave IA o il token del proxy: chiedi a un adulto di configurarla.');
+    if(!aiAuthToken()) return say3('Per inventare storie serve il proxy IA: chiedi a un adulto di configurarlo.');
     if(msgsToday()>=msgLimit()) return say3('Per oggi basta storie! Ci vediamo domani.');
     ist.busy=true;
     LS.set('robottino.msgs.'+dayKey(),String(msgsToday()+1));
@@ -2565,7 +2566,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
   async function camDescribe(){
     if(!camAllowed()||!camAIAllowed()) return say3('Chiedi a un adulto di permettere al robottino di descrivere le immagini.');
     if(camDescribeBusy) return say3('Sto già guardando. Aspetta un momento.');
-    const key=aiAuthToken(); if(!key) return say3('Serve la chiave IA o il token del proxy: chiedi a un adulto.');
+    const key=aiAuthToken(); if(!key) return say3('Serve il proxy IA: chiedi a un adulto di configurarlo.');
     if(msgsToday()>=msgLimit()) return say3('Per oggi basta! Ci vediamo domani.');
     if(!camPhoto) return say3('Prima fai una foto con il pulsante Foto, poi tocca Descrivi.');
     const img=camPhoto; camPhoto=null; const requestId=++camDescribeId; camDescribeBusy=true;
@@ -2801,7 +2802,7 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
   const animGenBtn=document.getElementById('animGenerate');
   if(animGenBtn) animGenBtn.addEventListener('click',async()=>{
     const desc=((document.getElementById('animGenDesc')&&document.getElementById('animGenDesc').value)||'').trim()||'saluto amichevole con la mano destra';
-    if(!aiAuthToken()){ if(animStatus) animStatus.textContent='Serve chiave IA o token proxy (pannello Genitori).'; say3('Chiedi a un adulto di configurare l\'IA.'); return; }
+    if(!aiAuthToken()){ if(animStatus) animStatus.textContent='Serve configurare il proxy IA (pannello Genitori).'; say3('Chiedi a un adulto di configurare l\'IA.'); return; }
     animGenBtn.disabled=true; if(animStatus) animStatus.textContent='Generazione in corso...';
     try{
       const a=await requestAndInstallNewAnimation(desc,{silent:false});
