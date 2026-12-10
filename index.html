@@ -1746,7 +1746,7 @@ function eduQs(topic){
   function applySkin(kind){
     browMat.color.set(kind==='gattino'?0x75452f:(kind==='orsetto'?0x56392c:(kind==='coniglietto'?0x896a72:0x263149)));
     skinParts.forEach(p=>p.parent.remove(p.m)); skinParts=[]; animalPaws=[]; animalArms=[];
-    head.scale.set(1,1,1); torso.scale.set(1,1,1);
+    head.scale.set(1,1,1); torso.scale.set(1,1,1); robot.children.forEach(c=>{ if(c.isMesh && c.geometry && c.geometry.type==='CylinderGeometry' && Math.abs(c.position.y-2.42)<0.02) c.visible=true; });
     eyeL.position.set(-0.27,0.06,0.56); eyeR.position.set(0.27,0.06,0.56); eyeL.scale.setScalar(1); eyeR.scale.setScalar(1);
     cyan.color.set(0x4fe3ff); cyan.emissive.set(0x4fe3ff); cyan.emissiveIntensity=1.6;
     setBody(head,true); setBody(torso,true); legs.forEach(l=>setBody(l,true));
@@ -1756,7 +1756,50 @@ function eduQs(topic){
     const P=addPart; const F=c=>{const m=skinMat(c); if(kind==='gattino'){m.map=furTexGatto;}else if(kind==='orsetto'){m.map=furTexOrso;}else if(kind==='coniglietto'){m.map=furTexConiglio;} if(m.map){m.needsUpdate=true;} return m;};
     const pal=(b,a,j)=>{ silver.color.set(b); silverDark.color.set(a); dark.color.set(j); joint.color.set(j); };
     const noMaps=()=>{ silver.map=null; silverDark.map=null; joint.map=null; [silver,silverDark,joint].forEach(m=>m.needsUpdate=true); };
-    const sph=(r,w,h)=>new THREE.SphereGeometry(r,w||16,h||12); /* Base kawaii: testa morbida, busto ovale, arti corti e bombati. */ function animalBody(eggMat){ setTorsoOnly(false); setBody(armL,false); setBody(armR,false); legs.forEach(l=>setBody(l,false)); setBody(head,false); plumb.visible=false; const body=P(torso,sph(0.9,28,22),eggMat,0,-0.38,0); body.scale.set(0.9,1.0,0.76); const headShell=P(head,sph(0.76,28,22),eggMat,0,0,0.02); headShell.scale.set(1,0.9,0.78); eyeL.position.set(-0.27,0.06,0.64); eyeR.position.set(0.27,0.06,0.64); eyeL.scale.setScalar(0.82); eyeR.scale.setScalar(0.82); browL.visible=false; browR.visible=false; cyan.color.set(0x302536); cyan.emissive.set(0x000000); cyan.emissiveIntensity=0; const cheekMat=skinMat(0xffb7c8); [-1,1].forEach(side=>{ const cheek=P(head,sph(0.105,14,10),cheekMat,side*0.43,-0.22,0.55); cheek.scale.set(1.25,0.72,0.42); }); const limbMat=eggMat.clone(); limbMat.color.multiplyScalar(0.96); const pawMat=eggMat.clone(); pawMat.color.set(0xfff2e8); animalPaws=[]; animalArms=[]; [-1,1].forEach(side=>{ const arm=new THREE.Group(); arm.position.set(side*0.76,0.48,0.04); torso.add(arm); skinParts.push({parent:torso,m:arm}); const shoulder=P(arm,sph(0.23,16,12),limbMat,0,0,0); shoulder.userData.noOutline=true; const upper=P(arm,new THREE.CapsuleGeometry(0.16,0.22,8,12),limbMat,0,-0.18,0); upper.userData.noOutline=true; const elb=new THREE.Group(); elb.position.set(0,-0.36,0); elb.rotation.x=-0.22; arm.add(elb); const fore=P(elb,new THREE.CapsuleGeometry(0.14,0.2,8,12),limbMat,0,-0.17,0); fore.userData.noOutline=true; const pw=P(elb,sph(0.16,16,12),pawMat,0,-0.45,0.02); pw.scale.set(1,1.05,0.95); pw.userData.noOutline=true; animalPaws.push(pw); animalArms.push(arm); }); [-1,1].forEach(side=>{ const x=side*0.38; const leg=P(torso,new THREE.CapsuleGeometry(0.17,0.18,8,12),limbMat,x,-1.23,0.04); leg.userData.noOutline=true; const foot=P(torso,sph(0.22,16,12),limbMat,x,-1.4,0.15); foot.scale.set(1.02,0.76,1.28); foot.userData.noOutline=true; const toe=P(torso,sph(0.12,12,10),pawMat,x,-1.42,0.31); toe.scale.set(0.95,0.7,0.62); toe.userData.noOutline=true; }); }
+    const sph=(r,w,h)=>new THREE.SphereGeometry(r,w||16,h||12); /* Base kawaii: silhouette unica a pera, arti corti e integrati. */
+    function animalBody(eggMat){
+      setTorsoOnly(false);
+      setBody(armL,false); setBody(armR,false); legs.forEach(l=>setBody(l,false));
+      setBody(head,false); plumb.visible=false;
+      // Nasconde il vecchio cilindro-collo del robot: la testa si fonde nel busto.
+      robot.children.forEach(c=>{ if(c.isMesh && c.geometry && c.geometry.type==='CylinderGeometry' && Math.abs(c.position.y-2.42)<0.02) c.visible=false; });
+      // Sfera deformata: parte alta stretta, pancia e parte bassa più larghe.
+      const pearGeo=sph(1,32,24), pa=pearGeo.attributes.position;
+      for(let i=0;i<pa.count;i++){ const y=pa.getY(i), w=1-y*0.18; pa.setX(i,pa.getX(i)*w); pa.setZ(i,pa.getZ(i)*w); }
+      pa.needsUpdate=true; pearGeo.computeVertexNormals();
+      const body=P(torso,pearGeo,eggMat,0,-0.22,0);
+      body.scale.set(1.02,1.18,0.86);
+      // Testa abbassata leggermente e sovrapposta al busto: niente collo staccato.
+      const headShell=P(head,sph(0.76,28,22),eggMat,0,-0.035,0.02);
+      headShell.scale.set(1,0.94,0.78);
+      eyeL.position.set(-0.27,0.025,0.64); eyeR.position.set(0.27,0.025,0.64);
+      eyeL.scale.setScalar(0.82); eyeR.scale.setScalar(0.82);
+      browL.visible=false; browR.visible=false;
+      cyan.color.set(0x302536); cyan.emissive.set(0x000000); cyan.emissiveIntensity=0;
+      const cheekMat=skinMat(0xffb7c8);
+      [-1,1].forEach(side=>{ const cheek=P(head,sph(0.105,14,10),cheekMat,side*0.43,-0.22,0.62); cheek.scale.set(1.25,0.72,0.42); });
+      const limbMat=eggMat.clone(); limbMat.color.multiplyScalar(0.96);
+      const pawMat=eggMat.clone(); pawMat.color.set(0xfff2e8);
+      animalPaws=[]; animalArms=[];
+      // Braccia piccole, basse e parzialmente inglobate nella pancia.
+      [-1,1].forEach(side=>{
+        const arm=new THREE.Group(); arm.position.set(side*0.79,0.08,0.02); torso.add(arm);
+        skinParts.push({parent:torso,m:arm});
+        const shoulder=P(arm,sph(0.17,16,12),limbMat,0,0,0); shoulder.userData.noOutline=true;
+        const upper=P(arm,new THREE.CapsuleGeometry(0.115,0.13,8,12),limbMat,0,-0.13,0); upper.userData.noOutline=true;
+        const elb=new THREE.Group(); elb.position.set(0,-0.25,0); elb.rotation.x=-0.18; arm.add(elb);
+        const fore=P(elb,new THREE.CapsuleGeometry(0.10,0.12,8,12),limbMat,0,-0.11,0); fore.userData.noOutline=true;
+        const pw=P(elb,sph(0.125,16,12),pawMat,0,-0.29,0.035); pw.scale.set(1,1.02,0.95); pw.userData.noOutline=true;
+        animalPaws.push(pw); animalArms.push(arm);
+      });
+      // Gambe corte, con attacco largo e piedi piccoli sotto la pera.
+      [-1,1].forEach(side=>{
+        const x=side*0.39;
+        const leg=P(torso,new THREE.CapsuleGeometry(0.135,0.12,8,12),limbMat,x,-1.13,0.02); leg.userData.noOutline=true;
+        const foot=P(torso,sph(0.18,16,12),limbMat,x,-1.28,0.13); foot.scale.set(1.05,0.72,1.18); foot.userData.noOutline=true;
+        const toe=P(torso,sph(0.095,12,10),pawMat,x,-1.30,0.255); toe.scale.set(0.95,0.68,0.62); toe.userData.noOutline=true;
+      });
+    }
     switch(kind){
       case 'gattino': {
         noMaps(); pal(0xffc78a,0xffa35c,0xffa35c); animalBody(F(0xffc78a)); head.scale.set(1.08,1.06,1.02); torso.scale.set(1.02,1.02,1);
