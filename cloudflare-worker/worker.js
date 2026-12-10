@@ -34,7 +34,8 @@ export default {
     if (raw.length > 1000000) return json({error:"Request too large"},413,cors);
     let body;
     try { body = JSON.parse(raw); } catch { return json({error:"Invalid JSON"},400,cors); }
-    if (!body || !Array.isArray(body.messages) || !body.model) return json({error:"Expected chat completion request"},400,cors);
+    if (!body || !Array.isArray(body.messages)) return json({error:"Expected chat completion request"},400,cors);
+    if (!String(body.model || "").startsWith("gemini-")) body.model = "gemini-3.5-flash-lite";
     const upstream = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
     const response = await fetch(upstream,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+env.GEMINI_API_KEY},body:JSON.stringify(body)});
     const headers = new Headers(response.headers);
