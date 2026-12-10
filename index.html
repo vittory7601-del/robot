@@ -784,6 +784,8 @@ let animalPaws=[],animalArms=[];let pawWobble=[0,0],pawBobY=[0,0];
     triggerRobotAutoAnimation('Curioso',1);
     // v48: comandi rapidi vocali
     const _s = norm(raw||'');
+    if(/\b(mi piace|bello questo gesto|bravo cosi|mi piace cosi)\b/.test(_s)){ if(rateLastSituation(true)) return say3('Lo ricordo! Userò più spesso questo tipo di gesto.'); return say3('Grazie! Terrò a mente che ti piace.'); }
+    if(/\b(non mi piace|non farlo piu|questo gesto no|non mi piace cosi)\b/.test(_s)){ if(rateLastSituation(false)) return say3('Va bene, lo terrò meno in considerazione.'); return say3('Va bene, cercherò un gesto diverso.'); }
     // Fase 4: inventa un gesto nuovo
     if(/(inventa|crea|genera).{0,24}(gesto|animazione|movimento)|nuovo gesto|gesto nuovo/.test(_s)){
       const desc=String(raw||'').replace(/^(per favore|perpiacere|robottino)\s+/i,'').trim()||'gesto simpatico';
@@ -995,9 +997,9 @@ let animalPaws=[],animalArms=[];let pawWobble=[0,0],pawBobY=[0,0];
     if(pet.energia<20) return 'Ho poca energia... ricaricami?';
     if(pet.fame<25) return 'Ho tanta fame!';
     if(pet.gioco<25) return 'Mi annoio, giochiamo?';
-    if(pet.pulizia<25) return 'Mi sento un po\' sporco...';
-    return 'Sto bene, grazie!';
-  }  function refreshPet(){
+    if(pet.pulizia<25) return 'Mi sento un po\' sporco...';    return 'Sto bene, grazie!';
+  }
+  function refreshPet(){
     const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.style.width=Math.round(v)+'%'; };
     set('bFame',pet.fame); set('bGioco',pet.gioco); set('bPulizia',pet.pulizia); set('bEnergia',pet.energia); set('bBagno',pet.bagno);
     const ps=document.getElementById('petStatus'); if(ps) ps.textContent=petStatus();
@@ -1086,29 +1088,36 @@ let animalPaws=[],animalArms=[];let pawWobble=[0,0],pawBobY=[0,0];
   function normSit(s){
     return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
   }
+  let lastLearnedSituation=null;
   function rememberSituation(entry){
     if(!entry||!entry.tag) return;
-    const list=loadSituationMemory().filter(x=>!(x.tag===entry.tag && x.animation===(entry.animation||'') && x.lib_id===(entry.lib_id||'')));
-    list.push({
-      tag:String(entry.tag).slice(0,40),
-      utterance:String(entry.utterance||'').slice(0,80),
-      animation:String(entry.animation||'').slice(0,60),
-      lib_id:String(entry.lib_id||'').slice(0,40),
-      emotion:String(entry.emotion||'').slice(0,20),
-      score:Number(entry.score)||1,
-      at:Date.now()
-    });
+    const list=loadSituationMemory();
+    const keyTag=String(entry.tag).slice(0,40), keyAnim=String(entry.animation||'').slice(0,60), keyLib=String(entry.lib_id||'').slice(0,40);
+    let item=list.find(x=>x.tag===keyTag&&x.animation===keyAnim&&x.lib_id===keyLib);
+    if(item){ item.utterance=String(entry.utterance||item.utterance||'').slice(0,100); item.emotion=String(entry.emotion||item.emotion||'').slice(0,20); item.score=Math.max(-3,Math.min(8,(Number(item.score)||1)+(Number(entry.score)||1)*0.25)); item.at=Date.now(); }
+    else { item={tag:keyTag,utterance:String(entry.utterance||'').slice(0,100),animation:keyAnim,lib_id:keyLib,emotion:String(entry.emotion||'').slice(0,20),score:Number(entry.score)||1,feedback:0,at:Date.now()}; list.push(item); }
+    lastLearnedSituation={tag:item.tag,animation:item.animation,lib_id:item.lib_id};
     saveSituationMemory(list);
+  }
+  function rateLastSituation(liked){
+    if(!lastLearnedSituation) return false;
+    const list=loadSituationMemory();
+    const item=list.find(x=>x.tag===lastLearnedSituation.tag&&x.animation===lastLearnedSituation.animation&&x.lib_id===lastLearnedSituation.lib_id);
+    if(!item) return false;
+    item.feedback=(Number(item.feedback)||0)+(liked?1:-1);
+    item.score=Math.max(-3,Math.min(8,(Number(item.score)||1)+(liked?2:-2)));
+    item.at=Date.now(); saveSituationMemory(list); return true;
   }
   function findSimilarSituations(userText,limit){
     const q=normSit(userText).split(' ').filter(w=>w.length>2);
     const all=loadSituationMemory();
-    if(!q.length) return all.slice(-3);
     const scored=all.map(item=>{
       const hay=normSit((item.utterance||'')+' '+(item.tag||''));
-      let s=0; for(const w of q){ if(hay.includes(w)) s++; }
-      return {item,s};
-    }).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||(b.item.score||0)-(a.item.score||0));
+      let matches=0; for(const w of q){ if(hay.includes(w)) matches++; }
+      const score=matches*2+(Number(item.score)||0)+(Number(item.feedback)||0)*1.5;
+      return {item,score,matches};
+    }).filter(x=>x.matches>0 || (!q.length&&x.item.score>0))
+      .sort((a,b)=>b.score-a.score||b.item.at-a.item.at);
     return scored.slice(0,limit||3).map(x=>x.item);
   }
   function parseAiPlan(raw){
@@ -1242,8 +1251,8 @@ let animalPaws=[],animalArms=[];let pawWobble=[0,0],pawBobY=[0,0];
     const similar=findSimilarSituations(text,3);
     let userContent=text;
     if(similar.length){
-      const hint=similar.map(s=>'- tag '+s.tag+(s.animation?' animazione '+s.animation:'')+(s.lib_id?' lib '+s.lib_id:'')).join('\n');
-      userContent=text+'\n\n[Memoria interna: in situazioni simili hai usato]\n'+hint;
+      const hint=similar.map(s=>'- situazione '+s.tag+(s.animation?' · gesto '+s.animation:'')+(s.lib_id?' · movimento '+s.lib_id:'')+' · gradimento '+(Number(s.feedback)>0?'positivo':(Number(s.feedback)<0?'da evitare':'non valutato'))).join('\n');
+      userContent=text+'\n\n[Memoria locale delle situazioni precedenti: riusa i comportamenti graditi, evita quelli valutati negativamente e scegli liberamente se la situazione è diversa]\n'+hint;
     }
     const messages=[system,...history,{role:'user',content:userContent}];
     mood.think=true; triggerRobotAutoAnimation('Pensieroso',3); await say3(nextThinkPhrase());
@@ -1987,8 +1996,7 @@ function eduQs(topic){
   function rebuildCharacterOutline(){
     outlinePairs.forEach(p=>{ if(p.line.parent) p.line.parent.remove(p.line); }); outlinePairs=[];
     [head,torso,armL,armR,...legs].forEach(root=>root.traverse(m=>{
-      if(!m.isMesh||m.userData.outlineClone||m.userData.noOutline||BODY_KEEP.has(m)||m.material===visor||m.material===animalEyeBlack||m.material===cyan||m.material===eyeGlintMat) return;
-      const line=new THREE.Mesh(m.geometry,outlineMaterial); line.position.copy(m.position); line.quaternion.copy(m.quaternion); line.scale.copy(m.scale).multiplyScalar(1.018); line.visible=m.visible; line.userData.outlineClone=true; line.renderOrder=m.renderOrder+1; line.frustumCulled=m.frustumCulled;
+      if(!m.isMesh||m.userData.outlineClone||m.userData.noOutline||BODY_KEEP.has(m)||m.material===visor||m.material===animalEyeBlack||m.material===cyan||m.material===eyeGlintMat) return;      const line=new THREE.Mesh(m.geometry,outlineMaterial); line.position.copy(m.position); line.quaternion.copy(m.quaternion); line.scale.copy(m.scale).multiplyScalar(1.018); line.visible=m.visible; line.userData.outlineClone=true; line.renderOrder=m.renderOrder+1; line.frustumCulled=m.frustumCulled;
       m.parent.add(line); outlinePairs.push({source:m,line});
     }));
   }
@@ -1996,7 +2004,8 @@ function eduQs(topic){
   const ACC_LIST=Object.values(ACC);
   function setBody(g,vis){ g.children.forEach(c=>{ if(BODY_KEEP.has(c)||c.userData.skin) return; if(c.isMesh) c.visible=vis; else if(c.isGroup&&c!==bag&&!ACC_LIST.includes(c)) setBody(c,vis); }); }
   function setTorsoOnly(vis){ torso.children.forEach(c=>{ if(c.isMesh&&!BODY_KEEP.has(c)&&!c.userData.skin) c.visible=vis; }); }
-  function addPart(parent,geo,mat,x,y,z,rx,rz){    const m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); m.rotation.set(rx||0,0,rz||0);
+  function addPart(parent,geo,mat,x,y,z,rx,rz){
+    const m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0); m.rotation.set(rx||0,0,rz||0);
     m.userData.skin=true; m.castShadow=true; parent.add(m); skinParts.push({parent,m}); return m;
   }
   const skinMat=c=>M({color:c,roughness:.5,metalness:0});
@@ -2593,7 +2602,9 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
       const j=await r.json(), raw=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
       if(requestId!==camDescribeId||!camAllowed()||!camAIAllowed()) return;
       const answer=safeText(typeof raw==='string'&&raw.trim()?raw:'Non capisco bene.');
-      const sp=splitEmo(answer); playEmo(sp.tag); longSay(sp.text||'Eccomi!');
+      const sp=splitEmo(answer); playEmo(sp.tag); triggerRobotAutoAnimation('Curioso',2);
+      rememberSituation({tag:'osservazione-camera',utterance:'Ho osservato: '+answer.slice(0,70),animation:'Curioso',emotion:sp.tag||'curioso',score:1});
+      longSay(sp.text||'Eccomi!');
     }catch(e){ if(requestId===camDescribeId) say3('Non riesco a guardare adesso. Riprova.'); }
     finally{ clearTimeout(timeoutId); if(requestId===camDescribeId){ camDescribeBusy=false; if(camDescribeController===controller) camDescribeController=null; } }
   }
@@ -2727,6 +2738,8 @@ if(ROOMS[savedRoom]) applicaStanza(savedRoom);
   const AUTO_ANIM_KEY='robottino.autoAnimations';
   let autoAnimationsEnabled=LS.get(AUTO_ANIM_KEY,'1')!=='0';
   function refreshAutoAnimationControl(){const el=document.getElementById('aiAutoAnimations');if(el)el.checked=autoAnimationsEnabled;}
+  const autoAnimToggle=document.getElementById('aiAutoAnimations');
+  if(autoAnimToggle) autoAnimToggle.addEventListener('change',()=>{autoAnimationsEnabled=!!autoAnimToggle.checked;LS.set(AUTO_ANIM_KEY,autoAnimationsEnabled?'1':'0');if(!autoAnimationsEnabled&&robotAnimPlaying&&robotAnimPlaying.source==='auto')stopRobotAnimation(true);});
   function triggerRobotAutoAnimation(name,priority=1){
     if(!autoAnimationsEnabled)return false;
     const idx=robotAnimations.findIndex(a=>norm(a.name)===norm(name));
