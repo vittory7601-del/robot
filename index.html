@@ -2933,5 +2933,76 @@ cam.lookAt(cx,ly+(2.35-ly)*camCloseT,-k*0.6);
 })();
 </script>
 
+<script>
+/* Robottino — backup locale delle memorie e preferenze. Non esporta credenziali. */
+(function(){
+  'use strict';
+  const PREFIX='robottino.';
+  const EXCLUDED=/(token|secret|api.?key|deviceid)/i;
+  const safeKey=k=>k.startsWith(PREFIX)&&!EXCLUDED.test(k);
+  function collect(){
+    const data={};
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k&&safeKey(k)){ const v=localStorage.getItem(k); if(v!==null)data[k]=v; }
+    }
+    return data;
+  }
+  function makeButton(id,label,css,parent,handler){
+    const b=document.createElement('button'); b.id=id; b.type='button'; b.textContent=label;
+    b.style.cssText=css; b.addEventListener('click',handler); parent.appendChild(b); return b;
+  }
+  function init(){
+    if(!document.body||document.getElementById('robottinoBackupToggle'))return;
+    const base='border:0;border-radius:12px;padding:10px 12px;font:700 13px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.14);';
+    const toggle=makeButton('robottinoBackupToggle','💾 Backup', 'position:fixed;top:12px;left:12px;z-index:60;background:#fff;color:#36516b;'+base,document.body,()=>{
+      panel.hidden=!panel.hidden;
+    });
+    const panel=document.createElement('section'); panel.id='robottinoBackupPanel'; panel.hidden=true;
+    panel.setAttribute('aria-label','Backup delle memorie');
+    panel.style.cssText='position:fixed;top:58px;left:12px;z-index:60;width:min(290px,calc(100vw - 24px));padding:12px;border-radius:14px;background:#fff;color:#27384a;box-shadow:0 5px 22px rgba(0,0,0,.2);font:13px system-ui;box-sizing:border-box;';
+    const title=document.createElement('strong'); title.textContent='Memoria di Robottino'; panel.appendChild(title);
+    const note=document.createElement('p'); note.textContent='Salva una copia delle preferenze e dei ricordi su questo telefono. Le credenziali del servizio IA non vengono esportate.'; note.style.cssText='line-height:1.4;margin:8px 0 12px'; panel.appendChild(note);
+    makeButton('robottinoExportBackup','Esporta copia JSON','display:block;width:100%;margin:6px 0;background:#dff3ff;color:#24405e;'+base,panel,()=>{
+      try{
+        const backup={format:'robottino-local-backup',version:1,createdAt:new Date().toISOString(),data:collect()};
+        const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+        const url=URL.createObjectURL(blob); const a=document.createElement('a');
+        a.href=url; a.download='robottino-backup-'+new Date().toISOString().slice(0,10)+'.json';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+        note.textContent='Copia esportata. Conservala in un luogo sicuro.';
+      }catch(e){note.textContent='Esportazione non riuscita: memoria o spazio non disponibile.';}
+    });
+    const picker=document.createElement('input'); picker.type='file'; picker.accept='.json,application/json'; picker.hidden=true; panel.appendChild(picker);
+    makeButton('robottinoImportBackup','Ripristina da JSON','display:block;width:100%;margin:6px 0;background:#f1edff;color:#493b70;'+base,panel,()=>picker.click());
+    picker.addEventListener('change',()=>{
+      const file=picker.files&&picker.files[0]; if(!file)return;
+      if(file.size>2*1024*1024){note.textContent='File troppo grande: seleziona un backup Robottino valido.';picker.value='';return;}
+      const reader=new FileReader();
+      reader.onload=()=>{
+        try{
+          const obj=JSON.parse(String(reader.result||''));
+          if(!obj||obj.format!=='robottino-local-backup'||obj.version!==1||!obj.data||typeof obj.data!=='object'||Array.isArray(obj.data))throw new Error('Formato non valido');
+          const entries=Object.entries(obj.data);
+          if(entries.length>500||entries.some(([k,v])=>!safeKey(k)||typeof v!=='string'))throw new Error('Contenuto non valido');
+          if(!confirm('Il ripristino sostituirà le memorie e le preferenze Robottino attualmente salvate. Le credenziali IA resteranno invariate. Vuoi continuare?'))return;
+          const keep=[];
+          for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PREFIX)&&!EXCLUDED.test(k))keep.push(k);}
+          keep.forEach(k=>localStorage.removeItem(k));
+          entries.forEach(([k,v])=>localStorage.setItem(k,v));
+          note.textContent='Ripristino completato. Ricarica Robottino per applicare tutte le preferenze.';
+        }catch(e){note.textContent='Backup non valido o ripristino non riuscito. I dati non sono stati importati.';}
+        finally{picker.value='';}
+      };
+      reader.onerror=()=>{note.textContent='Impossibile leggere il file selezionato.';picker.value='';};
+      reader.readAsText(file);
+    });
+    makeButton('robottinoBackupClose','Chiudi','display:block;margin:10px 0 0 auto;background:#eee;color:#333;'+base,panel,()=>{panel.hidden=true;});
+    document.body.appendChild(panel);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
 </body>
 </html>
