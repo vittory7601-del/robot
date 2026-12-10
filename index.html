@@ -1747,6 +1747,8 @@ function eduQs(topic){
     browMat.color.set(kind==='gattino'?0x75452f:(kind==='orsetto'?0x56392c:(kind==='coniglietto'?0x896a72:0x263149)));
     skinParts.forEach(p=>p.parent.remove(p.m)); skinParts=[]; animalPaws=[]; animalArms=[];
     head.scale.set(1,1,1); torso.scale.set(1,1,1);
+    eyeL.position.set(-0.27,0.06,0.56); eyeR.position.set(0.27,0.06,0.56); eyeL.scale.setScalar(1); eyeR.scale.setScalar(1);
+    cyan.color.set(0x4fe3ff); cyan.emissive.set(0x4fe3ff); cyan.emissiveIntensity=1.6;
     setBody(head,true); setBody(torso,true); legs.forEach(l=>setBody(l,true));
     // reset: il corpo torna quello del robottino (pannelli e giunti), poi ogni forma aggiunge le sue parti
     silver.map=panelTex; silverDark.map=panelTex; joint.map=jointTex;
