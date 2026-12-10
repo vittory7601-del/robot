@@ -1044,14 +1044,11 @@ let animalPaws=[],animalArms=[];let pawWobble=[0,0],pawBobY=[0,0];
   let chatHist=[{role:'system',content:'Sei Robottino, un robottino amichevole per bambini. Rispondi in italiano, in modo breve (2-3 frasi), semplice e gentile.'}];
   const CHAT_MEMORY_KEY='robottino.chatHistory';
   let chatMemoryOn=(()=>{ try{ return localStorage.getItem('robottino.chatMemory')==='1'; }catch(e){ return false; } })();
-  const aiKey=()=>{ try{ return localStorage.getItem('robottino.key')||''; }catch(e){ return ''; } };
-  const aiProxyMode=()=>{ try{ return localStorage.getItem('robottino.proxyMode')==='1'; }catch(e){ return false; } };
-  const aiAuthToken=()=>{
-    try{
-      if(aiProxyMode()) return localStorage.getItem('robottino.proxyToken')||'';
-      return localStorage.getItem('robottino.key')||'';
-    }catch(e){ return ''; }
-  };
+  // Sicurezza: Robottino usa esclusivamente il proxy. La chiave del provider non viene mai salvata nel browser.
+  try{ localStorage.removeItem('robottino.key'); }catch(e){}
+  const aiKey=()=> '';
+  const aiProxyMode=()=>true;
+  const aiAuthToken=()=>{ try{ return localStorage.getItem('robottino.proxyToken')||''; }catch(e){ return ''; } };
   const aiDeviceId=(()=>{
     try{
       let id=localStorage.getItem('robottino.deviceId');
@@ -1064,14 +1061,12 @@ let animalPaws=[],animalArms=[];let pawWobble=[0,0],pawBobY=[0,0];
   })();
   function aiChatHeaders(){
     const h={'Content-Type':'application/json','Authorization':'Bearer '+aiAuthToken()};
-    if(aiProxyMode()){
-      h['X-Robottino-Provider']=LS.get('robottino.prov','groq');
-      h['X-Robottino-Device']=aiDeviceId;
-    }
+    h['X-Robottino-Provider']='gemini';
+    h['X-Robottino-Device']=aiDeviceId;
     return h;
   }
   function aiChatUrl(){
-    const base=(aiCfg&&aiCfg.url?aiCfg.url:'https://api.openai.com/v1').replace(/\/$/,'');
+    const base=(LS.get('robottino.proxyUrl','')||'').replace(/\/$/,'');
     return base+'/chat/completions';
   }
   const AI_CHAT_TIMEOUT_MS=20000;
@@ -1627,18 +1622,16 @@ function eduQs(topic){
       +'<label class="eduY"><input type="checkbox" id="pRememberTopic"'+(rememberTopic?' checked':'')+'> Ricorda l’ultimo argomento di gioco</label>'
       +'<p class="eduMeta">Se lo disattivi, Robottino cancella l’argomento salvato e non lo ripropone al prossimo saluto.</p>'+'<div class="eduH">Memoria e personalità</div>'+'<p class="eduMeta">Robottino ricorda solo su questo dispositivo, mai fuori. Dati non sensibili: nome, ultimo argomento e preferenze (voce, ascolto continuo).</p>'+'<p id="memSummary">Nome: '+(memConvOn&&robName?escAttr(robName):'non ricordato')+' · Ultimo argomento: '+((memConvOn&&LS.get('robottino.topic',''))?escAttr(LS.get('robottino.topic','')):'—')+' · Chat salvate: '+(memConvOn&&chatMemoryOn?'sì':'no')+'</p>'+'<label class="eduY"><input type="checkbox" id="pMemConv"'+(memConvOn?' checked':'')+'> Ricorda la conversazione (nome e ultimo argomento)</label>'+'<label class="eduY"><input type="checkbox" id="pMemSet"'+(memSetOn?' checked':'')+'> Ricorda le impostazioni (voce, ascolto continuo)</label>'+'<p class="eduMeta">Spegnere una memoria ferma il salvataggio e l\'uso dei dati già salvati di quella memoria, senza toccare l\'altra. Con la memoria conversazione spenta, nome e argomento vengono anche cancellati dal dispositivo.</p>'+'<div class="eduBar"><button id="pMemClearConv" type="button">Dimentica conversazione</button><button id="pMemClearSet" type="button">Dimentica impostazioni</button><button id="pMemClearAll" type="button">Dimentica tutto</button></div>'
       +'<label class="eduY">Nome<input id="pName" maxlength="24" value="'+escAttr(memConvOn?robName:'')+'"></label>'
-      +'<label class="eduY">Servizio IA<select id="pProv"><option value="https://api.openai.com/v1|gpt-4o-mini">OpenAI</option><option value="https://api.groq.com/openai/v1|llama-3.1-8b-instant">Groq</option><option value="https://generativelanguage.googleapis.com/v1beta/openai|gemini-3.5-flash-lite">Gemini</option><option value="custom">Altro</option></select></label>'
-      +'<label class="eduY"><input type="checkbox" id="pProxy"'+(aiProxyMode()?' checked':'')+'> Usa proxy protetto</label>'
-      +'<label class="eduY">URL proxy<input id="pProxyUrl" value="'+escAttr(LS.get('robottino.proxyUrl',''))+'" placeholder="https://....workers.dev/v1"></label>'
-      +'<label class="eduY">Token proxy<input id="pProxyToken" type="password" value="'+escAttr((function(){try{return localStorage.getItem('robottino.proxyToken')||'';}catch(e){return '';}})())+'"></label>'
-      +'<label class="eduY">Indirizzo IA (diretto)<input id="pUrl" value="'+escAttr(aiProxyMode()?(LS.get('robottino.url','')||''):aiCfg.url)+'"></label>'
-      +'<label class="eduY">Modello IA<input id="pModel" value="'+escAttr(aiCfg.model)+'"></label>'
-      +'<label class="eduY">Chiave IA diretta<input id="pKey" type="password" value="'+escAttr(aiKey())+'"></label>'
+      +'<label class="eduY">Servizio IA: Gemini (protetto)</label>'
+      +'<label class="eduY">URL proxy Cloudflare<input id="pProxyUrl" value="'+escAttr(LS.get('robottino.proxyUrl',''))+'" placeholder="https://robottino-ai-proxy.xxx.workers.dev/v1"></label>'
+      +'<label class="eduY">Token di accesso Robottino<input id="pProxyToken" type="password" value="'+escAttr((function(){try{return localStorage.getItem('robottino.proxyToken')||'';}catch(e){return '';}})())+'"></label>'
+      +'<label class="eduY">Modello Gemini<input id="pModel" value="'+escAttr(aiCfg.model||'gemini-3.5-flash-lite')+'"></label>'
+      +'<p class="eduMeta">La chiave Gemini è custodita sul server e non viene inserita qui né pubblicata su GitHub.</p>'
       +'<div class="eduBar"><button id="pSave" type="button">Salva</button><button id="pCamOpen" type="button">📷 Apri fotocamera ora</button></div>'
       +'<div class="eduBar"><button id="pChatClear" type="button">Dimentica conversazione</button></div>'
       +'<div class="eduBar"><button id="pReset" type="button">Azzera stelle e premi</button><button id="pPin" type="button">Cambia codice</button><button id="pSetup" type="button">Configurazione</button></div>'
       +'<div id="pPinBox" style="display:none;margin-top:10px"><label class="eduY">Nuovo codice (4 cifre)<input id="pPinNew" type="tel" inputmode="numeric" maxlength="4" placeholder="••••"></label><button id="pPinSave" type="button">Salva nuovo codice</button></div>';
-    document.getElementById('pProv').addEventListener('change',e=>{ if(e.target.value==='custom') return; const [u,m]=e.target.value.split('|'); document.getElementById('pUrl').value=u; document.getElementById('pModel').value=m; });
+    // Il provider è fissato a Gemini: nessuna chiamata diretta dal browser.
     document.getElementById('pSave').addEventListener('click',()=>{
       const hadTts=ttsOn; ttsOn=document.getElementById('pTts').checked; if(memSetOn)LS.set('robottino.tts',ttsOn?'1':'0');
       if(hadTts&&!ttsOn) stopRobottinoSpeech();
@@ -1647,22 +1640,18 @@ function eduQs(topic){
       if(memoryWant!==chatMemoryOn){ chatMemoryOn=memoryWant; LS.set('robottino.chatMemory',chatMemoryOn?'1':'0'); if(chatMemoryOn) saveChatMemory(); else resetChat(); }
       const topicMemoryWant=document.getElementById('pRememberTopic').checked;
       if(topicMemoryWant!==rememberTopic){ rememberTopic=topicMemoryWant; LS.set('robottino.rememberTopic',rememberTopic?'1':'0'); if(!rememberTopic) LS.del('robottino.topic'); } const memConvWant=document.getElementById('pMemConv').checked; if(memConvWant!==memConvOn){ memConvOn=memConvWant; LS.set('robottino.mem.conv',memConvOn?'1':'0'); if(memConvOn){ robName=LS.get('robottino.name',''); loadChatMemory(); } else { LS.del('robottino.name'); LS.del('robottino.topic'); LS.del('robottino.last'); robName=''; resetChat(); } } const memSetWant=document.getElementById('pMemSet').checked; if(memSetWant!==memSetOn){ memSetOn=memSetWant; LS.set('robottino.mem.settings',memSetOn?'1':'0'); }
-      const useProxy=!!(document.getElementById('pProxy')&&document.getElementById('pProxy').checked);
       const proxyUrl=((document.getElementById('pProxyUrl')&&document.getElementById('pProxyUrl').value)||'').trim().replace(/\/$/,'');
       const proxyToken=((document.getElementById('pProxyToken')&&document.getElementById('pProxyToken').value)||'').trim();
-      aiCfg.model=document.getElementById('pModel').value.trim()||aiCfg.model;
+      if(!proxyUrl||!proxyToken){ say3('Per attivare Gemini protetto servono URL e token del proxy.'); return; }
+      aiCfg.model=document.getElementById('pModel').value.trim()||'gemini-3.5-flash-lite';
       LS.set('robottino.model',aiCfg.model);
-      LS.set('robottino.proxyMode', useProxy?'1':'0');
-      LS.set('robottino.proxyUrl', proxyUrl);
-      LS.set('robottino.proxyToken', proxyToken);
-      if(useProxy){
-        aiCfg.url=proxyUrl||aiCfg.url;
-        LS.set('robottino.url', aiCfg.url);
-      } else {
-        aiCfg.url=document.getElementById('pUrl').value.trim()||aiCfg.url;
-        LS.set('robottino.url',aiCfg.url);
-        LS.set('robottino.key',document.getElementById('pKey').value.trim());
-      }
+      LS.set('robottino.prov','gemini');
+      LS.set('robottino.proxyMode','1');
+      LS.set('robottino.proxyUrl',proxyUrl);
+      LS.set('robottino.proxyToken',proxyToken);
+      LS.set('robottino.url',proxyUrl);
+      LS.del('robottino.key');
+      aiCfg.url=proxyUrl;
       LS.set('robottino.cam', document.getElementById('pCam').checked?'1':'0');
       LS.set('robottino.camAI', document.getElementById('pCamAI').checked?'1':'0');
       if(!document.getElementById('pCamAI').checked) cancelCamDescribe();
@@ -2196,13 +2185,11 @@ function eduQs(topic){
     const prov=LS.get('robottino.prov','gemini');
     box.innerHTML='<p class="eduH">Ciao! Questa schermata è per i genitori.</p>'
       +'<label class="eduY">Fascia d\'età<select id="sBand"><option value="3-6"'+(fascia==='3-6'?' selected':'')+'>3-6 anni</option><option value="6-8"'+(fascia==='6-8'?' selected':'')+'>6-8 anni</option></select></label>'
-      +'<label class="eduY">Servizio IA<select id="sProv">'+Object.keys(PROVIDERS).map(k=>'<option value="'+k+'"'+(k===prov?' selected':'')+'>'+PROVIDERS[k].name+'</option>').join('')+'</select></label>'
-      +'<label class="eduY">Modello<input id="sModel" value="'+PROVIDERS[prov].model+'"></label>'
-      +'<label class="eduY"><input type="checkbox" id="sProxy"'+(aiProxyMode()?' checked':'')+'> Usa proxy protetto (Cloudflare Worker)</label>'
-      +'<label class="eduY">URL proxy (es. https://robottino-ai-proxy.xxx.workers.dev/v1)<input id="sProxyUrl" value="'+((LS.get('robottino.proxyUrl',''))||'')+'" placeholder="https://....workers.dev/v1"></label>'
-      +'<label class="eduY">Token accesso proxy<input id="sProxyToken" type="password" value="'+(function(){try{return localStorage.getItem('robottino.proxyToken')||'';}catch(e){return '';}})()+'"></label>'
-      +'<label class="eduY">Chiave IA diretta (solo se proxy spento)<input id="sKey" type="password" value="'+aiKey()+'"></label>'
-      +'<p class="eduMeta">Consigliato: attiva il proxy e lascia vuota la chiave diretta. Le chiavi OpenAI/Groq/Gemini restano solo sul Worker.</p>'
+      +'<label class="eduY">Servizio IA: Gemini (protetto)</label>'
+      +'<label class="eduY">Modello Gemini<input id="sModel" value="'+(LS.get('robottino.model','gemini-3.5-flash-lite'))+'"></label>'
+      +'<label class="eduY">URL proxy Cloudflare<input id="sProxyUrl" value="'+((LS.get('robottino.proxyUrl',''))||'')+'" placeholder="https://robottino-ai-proxy.xxx.workers.dev/v1"></label>'
+      +'<label class="eduY">Token accesso Robottino<input id="sProxyToken" type="password" value="'+(function(){try{return localStorage.getItem('robottino.proxyToken')||'';}catch(e){return '';}})()+'"></label>'
+      +'<p class="eduMeta">La chiave Gemini resta nei segreti Cloudflare: non viene salvata sul dispositivo né pubblicata su GitHub.</p>'
       +'<label class="eduY">Messaggi al giorno (modificabile)<input id="sMsgs" type="number" min="1" max="1000" value="'+msgLimit()+'"></label>'
       +'<label class="eduY"><input type="checkbox" id="sCam"'+(LS.get('robottino.cam','0')==='1'?' checked':'')+'> Fotocamera consentita (solo con il permesso dei genitori)</label>'
       +'<label class="eduY"><input type="checkbox" id="sCamAI"'+(LS.get('robottino.camAI','0')==='1'?' checked':'')+'> Il robottino può descrivere cosa vede (invia la foto all\'IA)</label>'+'<p class="eduMeta">Privacy fotocamera: si accende solo con un tocco, si spegne da sola dopo 2 minuti, le foto non vengono salvate e sono descritte solo se si tocca Descrivi.</p>'
@@ -2211,28 +2198,21 @@ function eduQs(topic){
       +'<details class="eduY"><summary>Informativa per i genitori</summary><p>I dati restano sul dispositivo: nome, fascia, punteggi e chiave. Le frasi della chat vengono inviate al servizio IA scelto. Il robottino non mostra pubblicità. Ci sono un limite di messaggi al giorno e un filtro di parole, ma non sono una protezione garantita.</p></details>'
       +'<div class="eduBar"><button id="sSave" type="button">Inizia</button></div>'
       +'<p class="eduMeta">Con il proxy le chiavi dei provider non stanno nel browser. Senza token/chiave la chat non risponde, ma i giochi funzionano.</p>';
-    document.getElementById('sProv').addEventListener('change',e=>{ document.getElementById('sModel').value=PROVIDERS[e.target.value].model; });
+    // Provider bloccato su Gemini tramite proxy protetto.
     document.getElementById('sSave').addEventListener('click',()=>{
-      const pv=document.getElementById('sProv').value, P=PROVIDERS[pv];
-      const useProxy=!!document.getElementById('sProxy').checked;
+      const pv='gemini';
       const proxyUrl=(document.getElementById('sProxyUrl').value||'').trim().replace(/\/$/,'');
       const proxyToken=(document.getElementById('sProxyToken').value||'').trim();
+      if(!proxyUrl){ say3('Inserisci URL del proxy Cloudflare.'); return; }
+      if(!proxyToken){ say3('Inserisci il token di accesso Robottino.'); return; }
       LS.set('robottino.prov',pv);
-      LS.set('robottino.model',document.getElementById('sModel').value.trim()||P.model);
-      LS.set('robottino.proxyMode', useProxy?'1':'0');
-      LS.set('robottino.proxyUrl', proxyUrl);
-      LS.set('robottino.proxyToken', proxyToken);
-      if(useProxy){
-        if(!proxyUrl){ say3('Inserisci URL del proxy.'); return; }
-        if(!proxyToken){ say3('Inserisci il token del proxy.'); return; }
-        LS.set('robottino.url', proxyUrl);
-        // chiave diretta non usata in modalità proxy
-        aiCfg={url:proxyUrl, model:LS.get('robottino.model',P.model)};
-      } else {
-        LS.set('robottino.url', P.url);
-        LS.set('robottino.key', document.getElementById('sKey').value.trim());
-        aiCfg={url:P.url, model:LS.get('robottino.model',P.model)};
-      }
+      LS.set('robottino.model',document.getElementById('sModel').value.trim()||'gemini-3.5-flash-lite');
+      LS.set('robottino.proxyMode','1');
+      LS.set('robottino.proxyUrl',proxyUrl);
+      LS.set('robottino.proxyToken',proxyToken);
+      LS.set('robottino.url',proxyUrl);
+      LS.del('robottino.key');
+      aiCfg={url:proxyUrl, model:LS.get('robottino.model','gemini-3.5-flash-lite')};
       applyBand(document.getElementById('sBand').value);
       LS.set('robottino.setupDone','1');
       calm=document.getElementById('sCalm').checked; LS.set('robottino.calm',calm?'1':'0');
